@@ -45,7 +45,7 @@ This system solves all three by combining:
                          │  SOS Pipeline • Mesh    │
                          └────────────┬────────────┘
                                       │
-                    Internet ─────────┼───────── SMS ─────────── Mesh Relay
+          Internet ───────────────── SMS ───────────────── Mesh Relay
                                       │
                          ┌────────────▼─────────────┐
                          │     FastAPI Backend      │
