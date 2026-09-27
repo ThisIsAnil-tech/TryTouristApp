@@ -54,13 +54,13 @@ This system solves all three by combining:
                          │  Zones • Risk Engine     │
                          └──┬──────────┬──────────┬─┘
                             │          │          │
-                     ┌──────▼───┐ ┌────▼────┐
-                     │ MongoDB  │ │  Redis  │
-                     │ (all app │ │ (rate-  │
-                     │  data)   │ │  limit) │
-                     └──────────┘ └─────────┘
-                            │
-                         ┌──▼───────────────────────┐
+                     ┌──────▼───┐ ┌────▼────┐     │
+                     │ MongoDB  │ │  Redis  │     │
+                     │ (all app │ │ (rate-  │     │
+                     │  data)   │ │  limit) │     │
+                     └──────────┘ └─────────┘     │
+                            │                     │
+                         ┌──▼─────────────────────▼─┐
                          │   React Admin Dashboard  │
                          │                          │
                          │  Live SOS • Analytics    │
