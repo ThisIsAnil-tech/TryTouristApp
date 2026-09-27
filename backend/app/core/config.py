@@ -1,4 +1,5 @@
 from functools import lru_cache
+from urllib.parse import quote
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
@@ -8,7 +9,13 @@ class Settings(BaseSettings):
     api_prefix: str = '/api/v1'
     mongodb_uri: str
     mongodb_db_name: str = 'edge_guard'
-    redis_url: str
+    redis_url: str = 'redis://redis:6379/0'
+    redis_host: str = ''
+    redis_port: int = 6379
+    redis_username: str = ''
+    redis_password: str = ''
+    redis_tls: bool = False
+    redis_db: int = 0
     jwt_secret_key: str
     jwt_access_expire_minutes: int = 15
     jwt_refresh_expire_days: int = 30
@@ -36,6 +43,20 @@ class Settings(BaseSettings):
     @property
     def admin_email_set(self) -> set[str]:
         return {x.strip().lower() for x in self.admin_emails.split(',') if x.strip()}
+
+    @property
+    def redis_connection_url(self) -> str:
+        if not self.redis_host:
+            return self.redis_url
+
+        scheme = 'rediss' if self.redis_tls else 'redis'
+        if self.redis_password:
+            username = quote(self.redis_username, safe='')
+            password = quote(self.redis_password, safe='')
+            auth = f'{username}:{password}@' if username else f':{password}@'
+        else:
+            auth = ''
+        return f'{scheme}://{auth}{self.redis_host}:{self.redis_port}/{self.redis_db}'
 
 @lru_cache
 def get_settings() -> Settings:

@@ -23,7 +23,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     configure_logging()
-    await connect_to_databases(settings.mongodb_uri, settings.mongodb_db_name, settings.redis_url)
+    await connect_to_databases(settings.mongodb_uri, settings.mongodb_db_name, settings.redis_connection_url)
     yield
     await close_databases()
 
