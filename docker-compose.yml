@@ -1,16 +1,4 @@
 services:
-  mongodb:
-    image: mongo:7
-    restart: unless-stopped
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
-    ports:
-      - "27017:27017"
-    volumes:
-      - mongodb_data:/data/db
-      - ./backend/scripts/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
-
   redis:
     image: redis:7-alpine
     restart: unless-stopped
@@ -26,14 +14,12 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      MONGODB_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongodb:27017/${MONGODB_DB_NAME}?authSource=admin
       REDIS_URL: redis://redis:6379/0
     ports:
       - "8000:8000"
     volumes:
       - ./backend:/app
     depends_on:
-      - mongodb
       - redis
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
@@ -53,5 +39,4 @@ services:
     command: npm run dev -- --host 0.0.0.0
 
 volumes:
-  mongodb_data:
   redis_data:

@@ -27,7 +27,7 @@ async def lifespan(app: FastAPI):
     yield
     await close_databases()
 
-app = FastAPI(title=settings.app_name, version='1.0.0', description='Blockchain-free intelligent tourist safety backend.', lifespan=lifespan)
+app = FastAPI(title=settings.app_name, version='1.0.0', description='Intelligent tourist safety backend.', lifespan=lifespan)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True, allow_methods=['GET','POST','PUT','PATCH','DELETE','OPTIONS'], allow_headers=['Authorization','Content-Type','X-Mesh-Gateway-Secret'])
 
@@ -36,4 +36,4 @@ for router in [health.router, auth.router, users.router, devices.router, locatio
 
 @app.get('/')
 async def root():
-    return {'name': settings.app_name, 'docs': '/docs', 'blockchain': False}
+    return {'name': settings.app_name, 'docs': '/docs'}

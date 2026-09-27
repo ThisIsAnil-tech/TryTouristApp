@@ -22,6 +22,21 @@ async def run(experiment_no: int, model_version: str | None = None, dataset_vers
 async def runs(_: dict = Depends(require_admin), db=Depends(get_db)):
     return [x async for x in db.experiment_runs.find({}, {'_id':0}).sort('started_at', -1).limit(200)]
 
+@router.get('/admin/catalog')
+async def admin_catalog(_: dict = Depends(require_admin), db=Depends(get_db)):
+    catalog = []
+    for experiment in list_experiments():
+        experiment_no = experiment['experiment_no']
+        latest_run = await db.experiment_runs.find_one(
+            {'experiment_no': experiment_no}, {'_id': 0}, sort=[('started_at', -1)]
+        )
+        catalog.append({
+            **experiment,
+            'latest_run': latest_run,
+            'record_count': await db.experiment_records.count_documents({'experiment_no': experiment_no}),
+        })
+    return catalog
+
 @router.get('/admin/dashboard/{experiment_no}')
 async def dashboard(experiment_no: int, _: dict = Depends(require_admin), db=Depends(get_db)):
     run = await db.experiment_runs.find_one({'experiment_no': experiment_no}, {'_id':0}, sort=[('started_at', -1)])

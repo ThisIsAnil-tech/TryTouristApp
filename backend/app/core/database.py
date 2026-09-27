@@ -29,6 +29,15 @@ async def ensure_indexes() -> None:
     if state.db is None:
         return
     await state.db.users.create_index('email', unique=True)
+    await state.db.users.create_index(
+        'phone',
+        unique=True,
+        name='phone_nonempty_unique',
+        partialFilterExpression={'phone': {'$type': 'string'}},
+    )
+    user_indexes = await state.db.users.index_information()
+    if 'phone_1' in user_indexes:
+        await state.db.users.drop_index('phone_1')
     await state.db.sessions.create_index('user_id')
     await state.db.sessions.create_index('revoked_at')
     await state.db.devices.create_index([('user_id', 1), ('device_id_hash', 1)], unique=True)
@@ -36,7 +45,11 @@ async def ensure_indexes() -> None:
     await state.db.location_events.create_index([('lat', 1), ('lon', 1), ('recorded_at', -1)])
     await state.db.risk_snapshots.create_index([('geocell', 1), ('created_at', -1)])
     await state.db.sos_events.create_index([('user_id', 1), ('created_at', -1)])
-    await state.db.sos_events.create_index('event_id_public', unique=True)
+    await state.db.sos_events.create_index(
+        'event_id_public',
+        unique=True,
+        partialFilterExpression={'event_id_public': {'$type': 'string'}},
+    )
     await state.db.communication_attempts.create_index([('sos_event_id', 1), ('created_at', -1)])
     await state.db.mesh_messages.create_index('message_id', unique=True)
     await state.db.experiment_runs.create_index([('experiment_no', 1), ('started_at', -1)])

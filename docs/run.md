@@ -364,12 +364,9 @@ Expected response contains:
 ```json
 {
   "name": "...",
-  "docs": "/docs",
-  "blockchain": false
+      "docs": "/docs"
 }
 ```
-
-Blockchain is intentionally disabled/removed from this project.
 
 ---
 
@@ -1447,8 +1444,6 @@ Mesh results must be stored in MongoDB.
 ---
 
 # 56. EXPERIMENT 8 — SECURE AUTHENTICATION
-
-Blockchain is NOT used.
 
 The experiment evaluates:
 
@@ -2552,4 +2547,3 @@ External integrations
 OpenWeather / NewsAPI / Twilio
 ```
 
-Blockchain is intentionally not part of this system.

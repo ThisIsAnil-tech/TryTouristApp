@@ -11,5 +11,9 @@ async def run(db, model_version=None, dataset_version=None):
         if values:
             metrics[f'mean_{field}']=round(mean(values),6)
             metrics[f'p95_{field}']=round(percentile(values,95),6)
+    drain_rates=[(float(row['battery_start_pct'])-float(row['battery_end_pct']))/float(row['duration_hours']) for row in rows if isinstance(row.get('battery_start_pct'),(int,float)) and isinstance(row.get('battery_end_pct'),(int,float)) and isinstance(row.get('duration_hours'),(int,float)) and row['duration_hours']>0]
+    if drain_rates:
+        metrics['mean_battery_drain_pct_per_hour']=round(mean(drain_rates),6)
+        metrics['p95_battery_drain_pct_per_hour']=round(percentile(drain_rates,95),6)
     if not metrics: return await finish_run(db,run['run_id'],'not_ready',notes='Required performance/field-test telemetry is missing.')
     return await finish_run(db,run['run_id'],'completed',metrics)

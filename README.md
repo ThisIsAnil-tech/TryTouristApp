@@ -9,7 +9,7 @@ tourist identity access to authorized responders during active emergencies.**
 *Project Phase I/II — Department of Artificial Intelligence & Machine Learning*
 
 [![Backend](https://img.shields.io/badge/backend-FastAPI-2F6F6A?style=flat-square)](./backend)
-[![Admin](https://img.shields.io/badge/admin-React-2F6F6A?style=flat-square)](./admin)
+[![Admin](https://img.shields.io/badge/admin-React-2F6F6A?style=flat-square)](./frontend)
 [![Mobile](https://img.shields.io/badge/mobile-Flutter-2F6F6A?style=flat-square)](./mobile)
 [![Database](https://img.shields.io/badge/database-MongoDB-2F6F6A?style=flat-square)](#)
 [![License](https://img.shields.io/badge/license-Academic-6B6F6D?style=flat-square)](#)
@@ -54,11 +54,11 @@ This system solves all three by combining:
                          │  Zones • Risk Engine     │
                          └──┬──────────┬──────────┬─┘
                             │          │          │
-                     ┌──────▼───┐ ┌────▼────┐ ┌───▼──────┐
-                     │ MongoDB  │ │  Redis  │ │  Mega.nz │
-                     │  (data)  │ │ (rate-  │ │  (files/ │
-                     │          │ │  limit) │ │  backups)│
-                     └──────────┘ └─────────┘ └──────────┘
+                     ┌──────▼───┐ ┌────▼────┐
+                     │ MongoDB  │ │  Redis  │
+                     │ (all app │ │ (rate-  │
+                     │  data)   │ │  limit) │
+                     └──────────┘ └─────────┘
                             │
                          ┌──▼───────────────────────┐
                          │   React Admin Dashboard  │
@@ -75,14 +75,13 @@ This system solves all three by combining:
 ```
 tourist-safety/
 ├── backend/     FastAPI + MongoDB + Redis — REST API, SOS pipeline, risk engine
-├── admin/       React admin dashboard — live monitoring, analytics, management
+├── frontend/    React admin dashboard — monitoring, analytics, and management
 ├── mobile/      Flutter Android app — tourist-facing mobile client
-└── docker-compose.yaml  Runs MongoDB, Redis, backend, and admin dashboard
+├── docs/        API, architecture, security, and experiment documentation
+└── docker-compose.yml  Runs MongoDB, Redis, backend, and dashboard
 ```
 
-Each folder has its own `README.md` and `run.txt` with component-specific setup details.
-See [`EXPERIMENTS.md`](./EXPERIMENTS.md) for the 15 supplied research experiments,
-their current implementation status, and the evidence required before reporting results.
+See [`docs/experiments.md`](./docs/experiments.md) for the MongoDB experiment-record contract.
 
 ---
 
@@ -90,10 +89,15 @@ their current implementation status, and the evidence required before reporting 
 
 ### Run everything with Docker
 
+Set the required values in your local `.env` before starting. If needed, use
+`.env.example` as a template without overwriting an existing `.env`; replace every
+`CHANGE_THIS` and `REPLACE_WITH` value with unique credentials. Optional provider
+keys for Twilio, OpenWeather, and News API can be added there. Never commit `.env`.
+
 ```bash
 git clone <repo-url> tourist-safety
 cd tourist-safety
-docker-compose up --build
+docker compose up --build
 ```
 
 | Service | URL |
@@ -102,19 +106,13 @@ docker-compose up --build
 | 📊 Admin Dashboard | http://localhost:5173 |
 The Android app is run separately on a device with Flutter; see [`mobile/run.txt`](./mobile/run.txt).
 
-### Train the on-device audio model and record Experiment 1
+### Record research results
 
-After starting the Docker services and providing the labeled dataset, run:
-
-```bash
-docker compose --profile research run --build --rm experiment-runner
-```
-
-This performs a grouped train/validation/test split, exports the TFLite model
-to `mobile/assets/models/distress_audio_model.tflite`, and submits the measured
-holdout metrics and confusion matrix to the Research Experiments dashboard.
-The run is marked partial until the YAMNet comparison is performed. Results and
-the training report are stored under `research/results/`.
+The experiment runner only calculates metrics from records already stored in
+MongoDB; it does not create synthetic results. Submit authenticated observations
+to `POST /api/v1/experiments/records`, then run the experiment from the admin
+dashboard. Include real predictions and labels from a held-out dataset for
+classification experiments. Missing inputs remain `not_ready`.
 
 ### Create your first admin account
 
@@ -146,7 +144,6 @@ docker-compose exec backend python -m scripts.seed_admin
 - FastAPI
 - MongoDB + Motor
 - Redis
-- Mega.nz
 - Twilio
 - APScheduler
 
@@ -156,8 +153,8 @@ docker-compose exec backend python -m scripts.seed_admin
 **Admin Dashboard**
 - React + Vite
 - Recharts
-- React-Leaflet
-- Axios
+- TanStack Query
+- lucide-react
 
 </td>
 <td valign="top" width="33%">
@@ -165,9 +162,9 @@ docker-compose exec backend python -m scripts.seed_admin
 **Mobile App**
 - Flutter
 - TensorFlow Lite
-- Provider + go_router
-- Nearby Connections
-- Google Maps
+- Riverpod + go_router
+- Geolocator
+- Battery telemetry
 
 </td>
 </tr>
@@ -185,15 +182,16 @@ This project follows a five-pass security review across every layer:
 4. Deep auth/authorization audit — IDOR checks, role-gated endpoints, ownership verification
 5. Attacker's-perspective review — token blacklisting, no default admin accounts, gated Swagger docs in production
 
-See [`backend/README.md`](./backend/README.md) for details.
+See [`docs/security.md`](./docs/security.md) for security and configuration details.
 
 ---
 
 ## 📚 Documentation
 
-- [`backend/README.md`](./backend/README.md) — API setup, endpoints, environment variables
-- [`admin/README.md`](./admin/README.md) — Dashboard setup and feature guide
-- [`mobile/README.md`](./mobile/README.md) — Mobile app setup, permissions, build instructions
+- [`docs/api-contract.md`](./docs/api-contract.md) — API contracts
+- [`docs/run.md`](./docs/run.md) — Local and Docker setup
+- [`docs/security.md`](./docs/security.md) — Security configuration
+- [`docs/experiments.md`](./docs/experiments.md) — Research data contract
 
 ---
 
