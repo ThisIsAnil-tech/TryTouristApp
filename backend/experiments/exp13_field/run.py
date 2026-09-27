@@ -1,30 +1,15 @@
-import asyncio
-from datetime import datetime
-import uuid
-from motor.motor_asyncio import AsyncIOMotorClient
-from app.config import settings
-
-async def execute(config: dict):
-    '''
-    Executes Experiment 13 - field_test
-    '''
-    client = AsyncIOMotorClient(settings.MONGODB_URI)
-    db = client.get_database()
-    
-    run_id = str(uuid.uuid4())
-    
-    run_metadata = {
-        "experiment_no": 13,
-        "experiment_name": "field_test",
-        "run_id": run_id,
-        "run_label": config.get("run_label", "automated-evaluation"),
-        "protocol_version": "exp13-v1",
-        "started_at": datetime.utcnow(),
-        "status": "completed",
-        "config": config,
-        "summary_metrics": {"note": "Evaluation logic to be implemented against real datasets"}
-    }
-    
-    await db.experiment_runs.insert_one(run_metadata)
-    print(f"Experiment 13 completed. Run ID: {run_id}")
-    client.close()
+from experiments.common.base import start_run, finish_run
+from experiments.common.dataset import records_for
+from experiments.common.statistics import mean, percentile
+async def run(db, model_version=None, dataset_version=None):
+    run=await start_run(db,13,'Field test',model_version,dataset_version)
+    records=await records_for(db,13,dataset_version)
+    rows=[r.get('payload',{}) for r in records]
+    metrics={}
+    for field in ['success', 'satisfaction']:
+        values=[float(x[field]) for x in rows if x.get(field) is not None and isinstance(x.get(field),(int,float))]
+        if values:
+            metrics[f'mean_{field}']=round(mean(values),6)
+            metrics[f'p95_{field}']=round(percentile(values,95),6)
+    if not metrics: return await finish_run(db,run['run_id'],'not_ready',notes='Required performance/field-test telemetry is missing.')
+    return await finish_run(db,run['run_id'],'completed',metrics)

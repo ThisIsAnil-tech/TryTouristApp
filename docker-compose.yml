@@ -1,19 +1,20 @@
-version: '3.8'
-
 services:
   mongodb:
-    image: mongo:6.0
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
     ports:
       - "27017:27017"
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ThisIsAnilTech13
-      MONGO_INITDB_ROOT_PASSWORD: tourist@app.com13
     volumes:
       - mongodb_data:/data/db
       - ./backend/scripts/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
 
   redis:
-    image: redis:7.0-alpine
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "6379:6379"
     volumes:
@@ -22,15 +23,13 @@ services:
   backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MONGODB_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongodb:27017/${MONGODB_DB_NAME}?authSource=admin
+      REDIS_URL: redis://redis:6379/0
     ports:
       - "8000:8000"
-    environment:
-      - APP_ENV=development
-      - MONGODB_URI=mongodb+srv://admin13:admin13mongodb@anilin.zffdrns.mongodb.net/?appName=Anilin
-      - REDIS_URL=redis://redis:6379/0
-    env_file:
-      - .env
     volumes:
       - ./backend:/app
     depends_on:
@@ -41,13 +40,17 @@ services:
   frontend:
     build:
       context: ./frontend
-      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      VITE_API_BASE_URL: http://localhost:8000/api/v1
     ports:
       - "5173:5173"
     volumes:
       - ./frontend:/app
       - /app/node_modules
-    command: npm run dev -- --host
+    depends_on:
+      - backend
+    command: npm run dev -- --host 0.0.0.0
 
 volumes:
   mongodb_data:

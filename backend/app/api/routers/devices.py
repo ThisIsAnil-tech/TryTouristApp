@@ -1,0 +1,17 @@
+from fastapi import APIRouter, Depends
+from app.api.deps import get_db, get_current_user, require_admin
+from app.schemas.device import DeviceRegisterRequest
+from app.services.device_service import DeviceService
+router = APIRouter(prefix='/devices', tags=['Devices'])
+
+@router.post('/register')
+async def register(payload: DeviceRegisterRequest, user=Depends(get_current_user), db=Depends(get_db)):
+    return await DeviceService(db).register(user['public_id'], payload.model_dump())
+
+@router.get('')
+async def list_devices(user=Depends(get_current_user), db=Depends(get_db)):
+    return await DeviceService(db).list(user['public_id'])
+
+@router.get('/admin')
+async def admin_devices(_: dict = Depends(require_admin), db=Depends(get_db)):
+    return [x async for x in db.devices.find({}, {'_id':0}).sort('created_at', -1).limit(1000)]

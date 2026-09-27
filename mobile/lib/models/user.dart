@@ -1,0 +1,1 @@
+class User{final String id,name,email,role;final bool isActive;User({required this.id,required this.name,required this.email,required this.role,required this.isActive});factory User.fromJson(Map<String,dynamic> j)=>User(id:j['id'],name:j['name'],email:j['email'],role:j['role'],isActive:j['is_active']);}

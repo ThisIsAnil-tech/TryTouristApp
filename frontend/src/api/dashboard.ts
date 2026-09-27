@@ -1,0 +1,1 @@
+import {api} from "./client"; export const getDashboard=()=>api("/admin/dashboard");

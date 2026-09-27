@@ -1,31 +1,44 @@
-from motor.motor_asyncio import AsyncIOMotorClient
-import redis.asyncio as redis
-from app.core.config import settings
+from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
+from redis.asyncio import Redis
 
-class Database:
-    client: AsyncIOMotorClient = None
-    db = None
-    redis_client: redis.Redis = None
+class DatabaseState:
+    mongo_client: AsyncIOMotorClient | None = None
+    db: AsyncIOMotorDatabase | None = None
+    redis: Redis | None = None
 
-db_instance = Database()
+state = DatabaseState()
 
-async def connect_to_mongo():
-    db_instance.client = AsyncIOMotorClient(settings.MONGODB_URI)
-    db_instance.db = db_instance.client[settings.MONGODB_DB_NAME]
+async def connect_to_databases(mongodb_uri: str, db_name: str, redis_url: str) -> None:
+    state.mongo_client = AsyncIOMotorClient(mongodb_uri, serverSelectionTimeoutMS=5000)
+    await state.mongo_client.admin.command('ping')
+    state.db = state.mongo_client[db_name]
+    state.redis = Redis.from_url(redis_url, decode_responses=True)
+    await state.redis.ping()
+    await ensure_indexes()
 
-async def close_mongo_connection():
-    if db_instance.client:
-        db_instance.client.close()
+async def close_databases() -> None:
+    if state.redis is not None:
+        await state.redis.aclose()
+        state.redis = None
+    if state.mongo_client is not None:
+        state.mongo_client.close()
+        state.mongo_client = None
+        state.db = None
 
-async def connect_to_redis():
-    db_instance.redis_client = redis.from_url(settings.REDIS_URL, decode_responses=True)
-
-async def close_redis_connection():
-    if db_instance.redis_client:
-        await db_instance.redis_client.close()
-
-def get_db():
-    return db_instance.db
-
-def get_redis():
-    return db_instance.redis_client
+async def ensure_indexes() -> None:
+    if state.db is None:
+        return
+    await state.db.users.create_index('email', unique=True)
+    await state.db.sessions.create_index('user_id')
+    await state.db.sessions.create_index('revoked_at')
+    await state.db.devices.create_index([('user_id', 1), ('device_id_hash', 1)], unique=True)
+    await state.db.location_events.create_index([('user_id', 1), ('recorded_at', -1)])
+    await state.db.location_events.create_index([('lat', 1), ('lon', 1), ('recorded_at', -1)])
+    await state.db.risk_snapshots.create_index([('geocell', 1), ('created_at', -1)])
+    await state.db.sos_events.create_index([('user_id', 1), ('created_at', -1)])
+    await state.db.sos_events.create_index('event_id_public', unique=True)
+    await state.db.communication_attempts.create_index([('sos_event_id', 1), ('created_at', -1)])
+    await state.db.mesh_messages.create_index('message_id', unique=True)
+    await state.db.experiment_runs.create_index([('experiment_no', 1), ('started_at', -1)])
+    await state.db.experiment_records.create_index([('experiment_no', 1), ('run_id', 1)])
+    await state.db.audit_logs.create_index([('created_at', -1)])

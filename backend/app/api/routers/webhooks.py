@@ -1,40 +1,20 @@
-from fastapi import APIRouter, Request, HTTPException, status, Depends
-from motor.motor_asyncio import AsyncIOMotorDatabase
-from twilio.request_validator import RequestValidator
-from datetime import datetime
+from fastapi import APIRouter, Request, HTTPException
 from app.core.config import settings
-from app.core.database import get_db
+from app.core.database import state
+from app.integrations.twilio import TwilioClient
+from datetime import datetime, timezone
+router = APIRouter(prefix='/webhooks', tags=['Webhooks'])
 
-router = APIRouter()
-validator = RequestValidator(settings.TWILIO_AUTH_TOKEN)
-
-@router.post("/twilio/status")
-async def twilio_status_callback(
-    request: Request,
-    db: AsyncIOMotorDatabase = Depends(get_db)
-):
-    form_data = await request.form()
-    
-    if settings.TWILIO_VALIDATE_SIGNATURE:
-        signature = request.headers.get("X-Twilio-Signature", "")
+@router.post('/twilio/status')
+async def twilio_status(request: Request):
+    form = dict(await request.form())
+    if settings.twilio_validate_signature:
+        signature = request.headers.get('X-Twilio-Signature','')
         url = str(request.url)
-        # Twilio request validation
-        if not validator.validate(url, form_data, signature):
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid Twilio signature")
-
-    message_sid = form_data.get("MessageSid")
-    message_status = form_data.get("MessageStatus")
-    
-    if message_sid:
-        update_doc = {"status": message_status}
-        if message_status == "delivered":
-            update_doc["delivered_at"] = datetime.utcnow()
-        elif message_status in ["failed", "undelivered"]:
-            update_doc["failed_at"] = datetime.utcnow()
-            
-        await db.communication_attempts.update_one(
-            {"provider_message_id": message_sid, "channel": "sms"},
-            {"$set": update_doc}
-        )
-
-    return {"status": "processed"}
+        if not TwilioClient().validate_signature(url, form, signature):
+            raise HTTPException(403, 'Invalid Twilio signature')
+    if state.db is not None:
+        sid = form.get('MessageSid')
+        if sid:
+            await state.db.communication_attempts.update_one({'provider_id': sid}, {'$set': {'provider_status': form.get('MessageStatus'), 'updated_at': datetime.now(timezone.utc)}})
+    return {'status': 'accepted'}

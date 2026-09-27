@@ -1,52 +1,39 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.responses import JSONResponse
 from app.core.config import settings
+from app.core.database import connect_to_databases, close_databases
+from app.core.logging import configure_logging
+from app.api.routers import auth, users, devices, locations, risk, sos, communications, mesh, experiments, admin, settings as settings_router, health, webhooks
 
-app = FastAPI(
-    title=settings.APP_NAME,
-    version=settings.APP_VERSION,
-    openapi_url=f"{settings.API_PREFIX}/openapi.json",
-    docs_url="/docs",
-    redoc_url="/redoc"
-)
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request, call_next):
+        response = await call_next(request)
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['X-Frame-Options'] = 'DENY'
+        response.headers['Referrer-Policy'] = 'no-referrer'
+        response.headers['Permissions-Policy'] = 'geolocation=(self), microphone=(self), camera=()'
+        if settings.app_env != 'development':
+            response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
+        response.headers['Content-Security-Policy'] = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'"
+        return response
 
-# CORS configuration
-if settings.cors_origins_list:
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins_list,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    configure_logging()
+    await connect_to_databases(settings.mongodb_uri, settings.mongodb_db_name, settings.redis_url)
+    yield
+    await close_databases()
 
-# Security Headers Middleware
-@app.middleware("http")
-async def add_security_headers(request, call_next):
-    response = await call_next(request)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"] = "geolocation=(self)"
-    response.headers["Content-Security-Policy"] = "default-src 'self'"
-    if settings.APP_ENV == "production":
-        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-    return response
+app = FastAPI(title=settings.app_name, version='1.0.0', description='Blockchain-free intelligent tourist safety backend.', lifespan=lifespan)
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True, allow_methods=['GET','POST','PUT','PATCH','DELETE','OPTIONS'], allow_headers=['Authorization','Content-Type','X-Mesh-Gateway-Secret'])
 
-@app.get("/health/live")
-async def health_live():
-    return {"status": "ok"}
+for router in [health.router, auth.router, users.router, devices.router, locations.router, risk.router, sos.router, communications.router, mesh.router, experiments.router, admin.router, settings_router.router, webhooks.router]:
+    app.include_router(router, prefix=settings.api_prefix)
 
-@app.get("/health/ready")
-async def health_ready():
-    # TODO: Add MongoDB and Redis connection checks
-    return {"status": "ok"}
-
-from app.api.routers import auth, locations, sos, mesh, webhooks, experiments, admin
-
-app.include_router(auth.router, prefix=f"{settings.API_PREFIX}/auth", tags=["auth"])
-app.include_router(locations.router, prefix=f"{settings.API_PREFIX}/locations", tags=["locations"])
-app.include_router(sos.router, prefix=f"{settings.API_PREFIX}/sos", tags=["sos"])
-app.include_router(mesh.router, prefix=f"{settings.API_PREFIX}/mesh", tags=["mesh"])
-app.include_router(webhooks.router, prefix=f"{settings.API_PREFIX}/webhooks", tags=["webhooks"])
-app.include_router(experiments.router, prefix=f"{settings.API_PREFIX}/experiments", tags=["experiments"])
-app.include_router(admin.router, prefix=f"{settings.API_PREFIX}/admin", tags=["admin"])
+@app.get('/')
+async def root():
+    return {'name': settings.app_name, 'docs': '/docs', 'blockchain': False}

@@ -1,0 +1,1 @@
+import {api} from "./client"; export const getSos=()=>api("/sos/admin");

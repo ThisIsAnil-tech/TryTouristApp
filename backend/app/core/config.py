@@ -1,54 +1,44 @@
+from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import List
 
 class Settings(BaseSettings):
-    APP_ENV: str = "development"
-    APP_NAME: str = "TouristSafetyAPI"
-    APP_VERSION: str = "1.0.0"
-    API_PREFIX: str = "/api/v1"
-    
-    MONGODB_URI: str
-    MONGODB_DB_NAME: str
-    REDIS_URL: str
-    
-    JWT_SECRET_KEY: str
-    JWT_ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
-    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
-    
-    PASSWORD_HASH_MEMORY_COST: int = 65536
-    PASSWORD_HASH_TIME_COST: int = 3
-    PASSWORD_HASH_PARALLELISM: int = 4
-    
-    CORS_ALLOWED_ORIGINS: str
-    ADMIN_EMAILS_OR_BOOTSTRAP_SECRET: str
-    
-    OPENWEATHER_API_KEY: str = ""
-    OPENWEATHER_BASE_URL: str = ""
-    OPENWEATHER_DAILY_BUDGET: int = 1000
-    
-    NEWS_API_KEY: str = ""
-    NEWS_API_BASE_URL: str = ""
-    NEWS_API_DAILY_BUDGET: int = 100
-    
-    TWILIO_ACCOUNT_SID: str = ""
-    TWILIO_AUTH_TOKEN: str = ""
-    TWILIO_FROM_NUMBER: str = ""
-    TWILIO_STATUS_CALLBACK_URL: str = ""
-    TWILIO_VALIDATE_SIGNATURE: bool = True
-    
-    MESH_GATEWAY_SHARED_SECRET: str = ""
-    
-    MAX_PAGE_SIZE: int = 100
-    LOGIN_RATE_LIMIT: str = "5/minute"
-    SIGNUP_RATE_LIMIT: str = "3/minute"
-    SOS_RATE_LIMIT: str = "10/minute"
-    LOG_LEVEL: str = "INFO"
+    model_config = SettingsConfigDict(env_file='.env', extra='ignore', case_sensitive=False)
+    app_name: str = 'Edge Guard API'
+    app_env: str = 'development'
+    api_prefix: str = '/api/v1'
+    mongodb_uri: str
+    mongodb_db_name: str = 'edge_guard'
+    redis_url: str
+    jwt_secret_key: str
+    jwt_access_expire_minutes: int = 15
+    jwt_refresh_expire_days: int = 30
+    cookie_secure: bool = False
+    cors_allowed_origins: str = 'http://localhost:5173'
+    admin_emails: str = ''
+    openweather_api_key: str = ''
+    openweather_base_url: str = 'https://api.openweathermap.org/data/2.5/weather'
+    news_api_key: str = ''
+    news_api_base_url: str = 'https://newsapi.org/v2/everything'
+    twilio_account_sid: str = ''
+    twilio_auth_token: str = ''
+    twilio_from_number: str = ''
+    twilio_validate_signature: bool = False
+    alert_webhook_url: str = ''
+    mesh_gateway_shared_secret: str
+    login_rate_limit: str = '5/minute'
+    signup_rate_limit: str = '3/minute'
+    sos_rate_limit: str = '10/minute'
 
     @property
-    def cors_origins_list(self) -> List[str]:
-        return [origin.strip() for origin in self.CORS_ALLOWED_ORIGINS.split(",") if origin.strip()]
+    def cors_origins(self) -> list[str]:
+        return [x.strip() for x in self.cors_allowed_origins.split(',') if x.strip()]
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    @property
+    def admin_email_set(self) -> set[str]:
+        return {x.strip().lower() for x in self.admin_emails.split(',') if x.strip()}
 
-settings = Settings()
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+settings = get_settings()

@@ -1,33 +1,19 @@
 from pydantic import BaseModel, Field
-from typing import Optional, List
 from datetime import datetime
 
-class LocationIngest(BaseModel):
-    device_id_hash: str
-    latitude: float = Field(..., ge=-90, le=90)
-    longitude: float = Field(..., ge=-180, le=180)
-    accuracy_m: float
-    speed_mps: Optional[float] = None
-    heading_deg: Optional[float] = None
-    timestamp: datetime
-    
-class SOSEventCreate(BaseModel):
-    device_id_hash: str
-    trigger_source: str
-    latitude: float = Field(..., ge=-90, le=90)
-    longitude: float = Field(..., ge=-180, le=180)
-    distress_label: Optional[str] = None
-    distress_confidence: Optional[float] = None
-    gps_anomaly_type: Optional[str] = None
-    experiment_run_id: Optional[str] = None
+class SOSCreate(BaseModel):
+    device_id_hash: str = Field(min_length=32, max_length=128)
+    trigger_source: str = Field(pattern='^(manual|audio|gps|combined)$')
+    distress_confidence: float | None = Field(default=None, ge=0, le=1)
+    gps_anomaly: bool = False
+    gps_anomaly_reason: str | None = Field(default=None, max_length=200)
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    message: str | None = Field(default=None, max_length=1000)
 
-class SOSEventResponse(BaseModel):
+class SOSResponse(BaseModel):
     event_id_public: str
-    user_id: str
-    trigger_source: str
-    severity: str
     status: str
+    risk_score: float
+    adaptive_threshold: float
     created_at: datetime
-    
-    class Config:
-        populate_by_name = True

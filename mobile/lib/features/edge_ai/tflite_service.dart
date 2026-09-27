@@ -1,0 +1,2 @@
+import 'package:tflite_flutter/tflite_flutter.dart';import 'model_config.dart';
+class TfliteService{Interpreter? interpreter;Future<void>load()async{interpreter=await Interpreter.fromAsset(ModelConfig.modelAsset);}List<int> get inputShape=>interpreter?.getInputTensor(0).shape??const [];List<int> get outputShape=>interpreter?.getOutputTensor(0).shape??const [];void close(){interpreter?.close();interpreter=null;}}

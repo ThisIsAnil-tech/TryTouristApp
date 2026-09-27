@@ -1,33 +1,30 @@
-from fastapi import APIRouter, Depends, status
-from motor.motor_asyncio import AsyncIOMotorDatabase
-from datetime import datetime
-import uuid
+from fastapi import APIRouter, Depends, HTTPException
+from app.api.deps import get_db, get_current_user
+from app.schemas.location import LocationIngest
+from app.services.device_service import DeviceService
+from app.services.gps_anomaly_service import GPSAnomalyService
+from app.utils.ids import new_id
+from app.utils.time import utcnow
+router = APIRouter(prefix='/locations', tags=['Locations'])
 
-from app.core.database import get_db
-from app.models.user import UserInDB
-from app.models.sos import LocationEventInDB
-from app.schemas.sos import LocationIngest
-from app.api.deps import get_current_active_user
+@router.post('/ingest')
+async def ingest(payload: LocationIngest, user=Depends(get_current_user), db=Depends(get_db)):
+    if not await DeviceService(db).assert_owned(user['public_id'], payload.device_id_hash):
+        raise HTTPException(403, 'Device is not owned by authenticated user')
+    previous = await db.location_events.find_one({'user_id': user['public_id'], 'device_id_hash': payload.device_id_hash}, sort=[('recorded_at', -1)], projection={'_id':0})
+    current = payload.model_dump()
+    current['received_at'] = utcnow()
+    anomaly = await GPSAnomalyService().evaluate(current, previous)
+    doc = {**current, 'record_id': new_id('loc'), 'user_id': user['public_id'], 'anomaly': anomaly}
+    await db.location_events.insert_one(doc)
+    doc.pop('_id', None)
+    return doc
 
-router = APIRouter()
+@router.get('/history')
+async def history(limit: int = 100, user=Depends(get_current_user), db=Depends(get_db)):
+    limit = min(max(limit, 1), 500)
+    return [x async for x in db.location_events.find({'user_id': user['public_id']}, {'_id':0}).sort('recorded_at', -1).limit(limit)]
 
-@router.post("/ingest", status_code=status.HTTP_202_ACCEPTED)
-async def ingest_location(
-    location_in: LocationIngest,
-    current_user: UserInDB = Depends(get_current_active_user),
-    db: AsyncIOMotorDatabase = Depends(get_db)
-):
-    event_id = str(uuid.uuid4())
-    location_event = LocationEventInDB(
-        _id=event_id,
-        user_id=current_user.id,
-        device_id_hash=location_in.device_id_hash,
-        location={"type": "Point", "coordinates": [location_in.longitude, location_in.latitude]},
-        accuracy_m=location_in.accuracy_m,
-        speed_mps=location_in.speed_mps,
-        heading_deg=location_in.heading_deg,
-        timestamp=location_in.timestamp
-    )
-    
-    await db.location_events.insert_one(location_event.model_dump(by_alias=True))
-    return {"status": "accepted", "event_id": event_id}
+@router.get('/latest')
+async def latest(user=Depends(get_current_user), db=Depends(get_db)):
+    return await db.location_events.find_one({'user_id': user['public_id']}, {'_id':0}, sort=[('recorded_at', -1)])

@@ -1,34 +1,9 @@
 {
-  "name": "frontend",
+  "name": "edge-guard-admin",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "oxlint",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "@tanstack/react-query": "^5.0.0",
-    "clsx": "^2.0.0",
-    "lucide-react": "^0.300.0",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.4",
-    "recharts": "^2.10.0",
-    "tailwind-merge": "^2.0.0"
-  },
-  "devDependencies": {
-    "@types/node": "^24.13.3",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.7",
-    "@vitejs/plugin-react": "^6.1.1",
-    "autoprefixer": "^10.4.0",
-    "oxlint": "^1.81.0",
-    "postcss": "^8.4.0",
-    "tailwindcss": "^3.4.0",
-    "typescript": "~6.0.2",
-    "vite": "^8.3.0"
-  }
+  "scripts": {"dev":"vite","build":"tsc -b && vite build","preview":"vite preview"},
+  "dependencies": {"@tanstack/react-query":"^5.66.0","clsx":"^2.1.1","lucide-react":"^0.468.0","react":"^19.0.0","react-dom":"^19.0.0","react-router-dom":"^7.1.5","recharts":"^2.15.0","tailwind-merge":"^2.6.0"},
+  "devDependencies": {"@types/react":"^19.0.0","@types/react-dom":"^19.0.0","@vitejs/plugin-react":"^4.4.1","typescript":"^5.7.3","vite":"^6.0.7"}
 }

@@ -1,0 +1,1 @@
+COLLECTION = "emergency_contacts"
