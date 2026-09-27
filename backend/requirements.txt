@@ -12,3 +12,6 @@ slowapi>=0.1.8
 pytest>=7.4.0
 pytest-asyncio>=0.21.1
 mongomock-motor>=0.0.22
+twilio
+python-multipart
+email-validator

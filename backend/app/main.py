@@ -41,7 +41,7 @@ async def health_ready():
     # TODO: Add MongoDB and Redis connection checks
     return {"status": "ok"}
 
-from app.api.routers import auth, locations, sos, mesh, webhooks, experiments
+from app.api.routers import auth, locations, sos, mesh, webhooks, experiments, admin
 
 app.include_router(auth.router, prefix=f"{settings.API_PREFIX}/auth", tags=["auth"])
 app.include_router(locations.router, prefix=f"{settings.API_PREFIX}/locations", tags=["locations"])
@@ -49,3 +49,4 @@ app.include_router(sos.router, prefix=f"{settings.API_PREFIX}/sos", tags=["sos"]
 app.include_router(mesh.router, prefix=f"{settings.API_PREFIX}/mesh", tags=["mesh"])
 app.include_router(webhooks.router, prefix=f"{settings.API_PREFIX}/webhooks", tags=["webhooks"])
 app.include_router(experiments.router, prefix=f"{settings.API_PREFIX}/experiments", tags=["experiments"])
+app.include_router(admin.router, prefix=f"{settings.API_PREFIX}/admin", tags=["admin"])

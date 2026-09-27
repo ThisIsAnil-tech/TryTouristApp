@@ -92,7 +92,7 @@ async def create_experiment_record(
 async def get_experiment_dashboard(
     experiment_no: int,
     db = Depends(get_db),
-    current_user: User = Depends(get_current_active_user)
+    current_user: UserInDB = Depends(get_current_active_user)
 ):
     if current_user.role != "admin":
         raise HTTPException(status_code=403, detail="Not authorized")

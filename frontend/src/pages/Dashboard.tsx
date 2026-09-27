@@ -1,20 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { Activity, Users, ShieldAlert, Satellite } from 'lucide-react'
 
-// Note: In production, these fetch directly from the FastAPI backend using fetch/axios
-const fetchSummaryStats = async () => {
-  // In a full implementation we'd hit /api/v1/admin/dashboard/summary securely.
-  // For now we will hit health endpoint to ensure connection, and mock the numbers.
+const fetchSummaryStats = async (token: string | null) => {
+  if (!token) return { tourists: 0, active_devices: 0, sos_events: 0, mesh_gateways: 0, status: "Unauthorized" };
   try {
-    const res = await fetch("http://localhost:8000/health/live");
-    if (!res.ok) throw new Error("Backend offline");
-    return {
-      tourists: 1, // Reflects our seeded admin/test user
-      active_devices: 0,
-      sos_events: 0,
-      mesh_gateways: 0,
-      status: "Healthy (Connected)"
-    };
+    const res = await fetch("http://localhost:8000/api/v1/admin/summary", {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!res.ok) throw new Error("Backend offline or unauthorized");
+    return res.json();
   } catch (error) {
     return {
       tourists: 0, active_devices: 0, sos_events: 0, mesh_gateways: 0,
@@ -46,9 +40,10 @@ function StatCard({ title, value, icon: Icon, trend }: any) {
 }
 
 export default function Dashboard() {
+  const token = localStorage.getItem('adminToken');
   const { data, isLoading } = useQuery({
     queryKey: ['summaryStats'],
-    queryFn: fetchSummaryStats,
+    queryFn: () => fetchSummaryStats(token),
   });
 
   if (isLoading || !data) return (
