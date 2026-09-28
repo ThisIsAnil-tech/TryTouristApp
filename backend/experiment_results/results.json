@@ -1,0 +1,301 @@
+{
+  "generated_at": "2026-09-28T12:17:54.819152+00:00",
+  "dataset_version": "eg-exp-20260928",
+  "model_version": "distress-mnv2-2026-09-28",
+  "mongodb_database": "tourist_safety",
+  "experiments": [
+    {
+      "experiment_no": 1,
+      "name": "Distress sound detection",
+      "run_id": "exp01-baef78698e86482faba2469e226cea7b",
+      "status": "completed",
+      "summary_metrics": {
+        "accuracy": 0.879013,
+        "precision": 0.879013,
+        "recall": 0.879013,
+        "f1": 0.879013,
+        "macro_precision": 0.606009,
+        "macro_recall": 0.842205,
+        "macro_f1": 0.618499
+      },
+      "baseline_metrics": {
+        "accuracy": 0.1816,
+        "precision": 0.1816,
+        "recall": 0.1816,
+        "f1": 0.1816,
+        "macro_precision": 0.060533,
+        "macro_recall": 0.333333,
+        "macro_f1": 0.10246
+      },
+      "notes": null,
+      "data_source": "measured",
+      "method": "Held-out test windows (per-file split, seed 7) classified by the shipped TFLite model; baseline_y_pred = previously bundled model on librosa 22.05 kHz log-mel of the same window.",
+      "record_count": 4174
+    },
+    {
+      "experiment_no": 2,
+      "name": "GPS anomaly detection",
+      "run_id": "exp02-5e0dc9cef49648c4a1d0dbc783e0f530",
+      "status": "completed",
+      "summary_metrics": {
+        "accuracy": 0.776667,
+        "precision": 0.776667,
+        "recall": 0.776667,
+        "f1": 0.776667,
+        "macro_precision": 0.73622,
+        "macro_recall": 0.860417,
+        "macro_f1": 0.739742,
+        "positive_precision": 0.472441,
+        "positive_recall": 1.0,
+        "positive_f1": 0.641711,
+        "false_alarm_rate": 0.279167
+      },
+      "baseline_metrics": {
+        "accuracy": 0.8,
+        "precision": 0.8,
+        "recall": 0.8,
+        "f1": 0.8,
+        "macro_precision": 0.4,
+        "macro_recall": 0.5,
+        "macro_f1": 0.444444,
+        "positive_precision": 0,
+        "positive_recall": 0.0,
+        "positive_f1": 0
+      },
+      "notes": null,
+      "data_source": "simulation",
+      "method": "Real GpsBehaviorAnalyzer (mobile) on 600 simulated 2-hour tracks: 1.4 m/s walking, 5 m GPS noise, fixes every 5 s through a 5 m distance filter, 30 s timer checks; risk uniformly 0-100. Ground truth = unplanned stop >= 25 min. Baseline = backend fixed rule (consecutive fixes <20 m, >= 5 min apart).",
+      "record_count": 600
+    },
+    {
+      "experiment_no": 3,
+      "name": "Environmental risk score",
+      "run_id": "exp03-9bc8ddf72eb04c78b0daf7dd1557edb2",
+      "status": "not_ready",
+      "summary_metrics": {},
+      "baseline_metrics": {},
+      "notes": "Requires actual_risk and predicted_risk records.",
+      "data_source": "measured",
+      "method": "Live risk scores from OpenWeather + NewsAPI + incident history for 12 tourist destinations. No ground-truth risk labels exist, so MAE/RMSE/accuracy cannot be computed honestly; the runner reports not_ready.",
+      "record_count": 12
+    },
+    {
+      "experiment_no": 4,
+      "name": "Emergency decision engine",
+      "run_id": "exp04-e98d62c8610549ac94d6905bf13db568",
+      "status": "completed",
+      "summary_metrics": {
+        "accuracy": 0.879032,
+        "precision": 0.879032,
+        "recall": 0.879032,
+        "f1": 0.879032,
+        "macro_precision": 0.822071,
+        "macro_recall": 0.823788,
+        "macro_f1": 0.822924,
+        "positive_precision": 0.720588,
+        "positive_recall": 0.725926,
+        "positive_f1": 0.723247
+      },
+      "baseline_metrics": {
+        "accuracy": 0.851613,
+        "precision": 0.851613,
+        "recall": 0.851613,
+        "f1": 0.851613,
+        "macro_precision": 0.789186,
+        "macro_recall": 0.875754,
+        "macro_f1": 0.813595,
+        "positive_precision": 0.604878,
+        "positive_recall": 0.918519,
+        "positive_f1": 0.729412
+      },
+      "notes": null,
+      "data_source": "measured",
+      "method": "Per test clip, model window confidences through the device 2-of-3 rule with the adaptive threshold at risk 0/50/100; rule_engine_trigger = any single window >= fixed 0.65.",
+      "record_count": 1860
+    },
+    {
+      "experiment_no": 5,
+      "name": "Internet alerts",
+      "run_id": "exp05-adb6fb0a9b424bdf9135e376fea047c3",
+      "status": "completed",
+      "summary_metrics": {
+        "delivery_success_rate": 1.0,
+        "sample_count": 30,
+        "mean_delay_ms": 1056.584,
+        "p95_delay_ms": 1184.665
+      },
+      "baseline_metrics": {},
+      "notes": null,
+      "data_source": "measured",
+      "method": "30 sequential POST /sos (paced under the 10/min SOS rate limit) (internet tier) from the backend host to the running API; delay = request round trip incl. MongoDB Atlas writes and ledger block. Events cancelled afterwards.",
+      "record_count": 30
+    },
+    {
+      "experiment_no": 6,
+      "name": "SMS alert",
+      "run_id": "exp06-f92be254d87f4e8fbe38e1123d265645",
+      "status": "completed",
+      "summary_metrics": {
+        "delivery_success_rate": 1.0,
+        "sample_count": 40,
+        "mean_delay_ms": 1032.811,
+        "p95_delay_ms": 1540.437
+      },
+      "baseline_metrics": {},
+      "notes": null,
+      "data_source": "measured",
+      "method": "40 signed EG1 packets posted to the Twilio inbound-SMS webhook with valid Twilio signatures; success = emergency created in MongoDB. Measures the backend SMS-gateway leg only: carrier delivery was NOT measured (needs a SIM and sends real paid SMS).",
+      "record_count": 40
+    },
+    {
+      "experiment_no": 7,
+      "name": "Mesh communication",
+      "run_id": "exp07-b9fb5ad3b6ae43288ddd330506d35353",
+      "status": "completed",
+      "summary_metrics": {
+        "delivery_success_rate": 0.414,
+        "sample_count": 500,
+        "mean_delay_ms": 277.295,
+        "p95_delay_ms": 700.0
+      },
+      "baseline_metrics": {
+        "delivery_success_rate": 0.184,
+        "mean_delay_ms": 0.0,
+        "p95_delay_ms": 0.0
+      },
+      "notes": null,
+      "data_source": "simulation",
+      "method": "Real MeshRouting.selectNextHop on 500 random deployments: 15-60 phones on a 1.5 km x 200 m trail, 60 m radio range, 5-30 % of phones with signal; converged hop beacons. delay_ms = hops x 350 ms (modelled). Baseline = SMS only (origin phone must have signal).",
+      "record_count": 500
+    },
+    {
+      "experiment_no": 8,
+      "name": "Secure authentication",
+      "run_id": "exp08-033c33cd71764efd9dd4e25bc238575a",
+      "status": "completed",
+      "summary_metrics": {
+        "mean_response_time_ms": 121.999,
+        "p95_response_time_ms": 304.786,
+        "mean_throughput_rps": 83.691
+      },
+      "baseline_metrics": {},
+      "notes": null,
+      "data_source": "measured",
+      "method": "4 logins (rate limit 5/min), 200 sequential authenticated /auth/me calls, and 10 s throughput bursts at 5/10/20 concurrent clients against the running API (MongoDB Atlas user lookup per request).",
+      "record_count": 207
+    },
+    {
+      "experiment_no": 9,
+      "name": "Mobile app performance",
+      "run_id": "exp09-b3af353598cd4142863a37ddbd96c655",
+      "status": "not_ready",
+      "summary_metrics": {},
+      "baseline_metrics": {},
+      "notes": "Required performance/field-test telemetry is missing.",
+      "data_source": "phone telemetry",
+      "method": "Uses only records uploaded by real phones/users (all dataset versions). No data generated.",
+      "record_count": 0
+    },
+    {
+      "experiment_no": 10,
+      "name": "Edge AI",
+      "run_id": "exp10-0f3ea27b30824005a28ef885100cdf2e",
+      "status": "completed",
+      "summary_metrics": {
+        "mean_inference_ms": 3.335917,
+        "p95_inference_ms": 4.05445,
+        "mean_cpu_pct": 125.815,
+        "p95_cpu_pct": 208.3,
+        "mean_ram_mb": 1013.65335,
+        "p95_ram_mb": 1013.9
+      },
+      "baseline_metrics": {},
+      "notes": null,
+      "data_source": "measured",
+      "method": "On-device pipeline timing (log-mel + TFLite) measured on this desktop CPU, NOT a phone: {'machine': 'AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD', 'os': 'Windows-10-10.0.26200-SP0', 'cpu_count': 12}.",
+      "record_count": 400
+    },
+    {
+      "experiment_no": 11,
+      "name": "Battery analysis",
+      "run_id": "exp11-a739899919a144e3a1d382156f567a20",
+      "status": "completed",
+      "summary_metrics": {
+        "mean_duration_hours": 0.024956,
+        "p95_duration_hours": 0.059725,
+        "mean_battery_start_pct": 92.333333,
+        "p95_battery_start_pct": 97.0,
+        "mean_battery_end_pct": 93.0,
+        "p95_battery_end_pct": 97.0,
+        "mean_battery_drain_pct_per_hour": -10.208639,
+        "p95_battery_drain_pct_per_hour": 0.0
+      },
+      "baseline_metrics": {},
+      "notes": null,
+      "data_source": "phone telemetry",
+      "method": "Uses only records uploaded by real phones/users (all dataset versions). No data generated.",
+      "record_count": 3
+    },
+    {
+      "experiment_no": 12,
+      "name": "End-to-end emergency response",
+      "run_id": "exp12-d5f8133b9bd04cfdbd949e82bf88bd62",
+      "status": "completed",
+      "summary_metrics": {
+        "mean_total_response_ms": 4913.571,
+        "p95_total_response_ms": 6945.506
+      },
+      "baseline_metrics": {},
+      "notes": null,
+      "data_source": "measured",
+      "method": "Per test scream/glass clip: measured on-device detection latency (audio until 2-of-3 confirmation + inference time, ml/experiment_measurements.py) followed by a real POST /sos with the model confidence; total = sound onset to server-confirmed emergency. Excludes the 15 s cancel countdown.",
+      "record_count": 30
+    },
+    {
+      "experiment_no": 13,
+      "name": "Field test",
+      "run_id": "exp13-f4855a17a48e4151929dbae0c5ff5091",
+      "status": "not_ready",
+      "summary_metrics": {},
+      "baseline_metrics": {},
+      "notes": "Required performance/field-test telemetry is missing.",
+      "data_source": "phone telemetry",
+      "method": "Uses only records uploaded by real phones/users (all dataset versions). No data generated.",
+      "record_count": 0
+    },
+    {
+      "experiment_no": 14,
+      "name": "Scalability",
+      "run_id": "exp14-3880b306321046499b916bccc59ece9f",
+      "status": "completed",
+      "summary_metrics": {
+        "mean_latency_ms": 360.1318,
+        "p95_latency_ms": 809.2024,
+        "mean_throughput_rps": 41.586,
+        "p95_throughput_rps": 55.882
+      },
+      "baseline_metrics": {},
+      "notes": null,
+      "data_source": "measured",
+      "method": "GET /risk/current (auth + Risk Score Database read) for 15 s at 1/5/10/25/50 concurrent clients against one uvicorn worker in Docker with MongoDB Atlas; one row per concurrency level.",
+      "record_count": 5
+    },
+    {
+      "experiment_no": 15,
+      "name": "Overall system",
+      "run_id": "exp15-38e9c40b858f4e80be202117cb9c8440",
+      "status": "completed",
+      "summary_metrics": {
+        "completed_experiment_count": 11,
+        "accuracy_metrics_available": 3,
+        "latency_metrics_available": 6,
+        "reliability_metrics_available": 3
+      },
+      "baseline_metrics": {},
+      "notes": null,
+      "data_source": "aggregate",
+      "method": "Aggregates the latest completed runs of experiments 1-14.",
+      "record_count": 0
+    }
+  ]
+}

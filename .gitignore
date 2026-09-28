@@ -16,5 +16,6 @@ coverage/
 .DS_Store
 .idea/
 .vscode/
-dataset/ml/.cache/
+dataset/
+ml/.cache/
 dataset/
