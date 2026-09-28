@@ -1,0 +1,470 @@
+{
+  "source": "PROXY: background clips of the dataset test split (short clips, not continuous outdoor audio)",
+  "method": "Streamed exactly like AudioMonitor (2.1 s window, 1 s step) through the 2-of-3 rule. A false alarm = one cancel-countdown prompt (raises during a pending 15 s countdown merge). If the user ignores a prompt the app dispatches and then cools down 10 min, so dispatched false SOS/h <= min(prompts/h, 6). Thresholds: 0.75 = risk 0, 0.55 = risk 50, 0.35 = risk 100, 0.65 = no risk information. 95% CI is exact Poisson. Listen to every event in the CSV: a real scream in a market is not a false alarm.",
+  "rows": [
+    {
+      "environment": "esc50_rooster",
+      "files": 9,
+      "hours_analysed": 0.007,
+      "prompts_per_hour_at_0.35": 133.333,
+      "ci95_at_0.35": [
+        3.376,
+        742.886
+      ],
+      "count_at_0.35": 1,
+      "prompts_per_hour_at_0.55": 133.333,
+      "ci95_at_0.55": [
+        3.376,
+        742.886
+      ],
+      "count_at_0.55": 1,
+      "prompts_per_hour_at_0.65": 133.333,
+      "ci95_at_0.65": [
+        3.376,
+        742.886
+      ],
+      "count_at_0.65": 1,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        491.851
+      ],
+      "count_at_0.75": 0
+    },
+    {
+      "environment": "audioset_youtube_misc",
+      "files": 399,
+      "hours_analysed": 0.87,
+      "prompts_per_hour_at_0.35": 39.08,
+      "ci95_at_0.35": [
+        27.064,
+        54.611
+      ],
+      "count_at_0.35": 34,
+      "prompts_per_hour_at_0.55": 17.241,
+      "ci95_at_0.55": [
+        9.65,
+        28.437
+      ],
+      "count_at_0.55": 15,
+      "prompts_per_hour_at_0.65": 16.092,
+      "ci95_at_0.65": [
+        8.798,
+        27.0
+      ],
+      "count_at_0.65": 14,
+      "prompts_per_hour_at_0.75": 11.494,
+      "ci95_at_0.75": [
+        5.512,
+        21.138
+      ],
+      "count_at_0.75": 10
+    },
+    {
+      "environment": "esc50_dog",
+      "files": 7,
+      "hours_analysed": 0.006,
+      "prompts_per_hour_at_0.35": 0.0,
+      "ci95_at_0.35": [
+        0.0,
+        632.379
+      ],
+      "count_at_0.35": 0,
+      "prompts_per_hour_at_0.55": 0.0,
+      "ci95_at_0.55": [
+        0.0,
+        632.379
+      ],
+      "count_at_0.55": 0,
+      "prompts_per_hour_at_0.65": 0.0,
+      "ci95_at_0.65": [
+        0.0,
+        632.379
+      ],
+      "count_at_0.65": 0,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        632.379
+      ],
+      "count_at_0.75": 0
+    },
+    {
+      "environment": "esc50_coughing",
+      "files": 8,
+      "hours_analysed": 0.007,
+      "prompts_per_hour_at_0.35": 0.0,
+      "ci95_at_0.35": [
+        0.0,
+        553.332
+      ],
+      "count_at_0.35": 0,
+      "prompts_per_hour_at_0.55": 0.0,
+      "ci95_at_0.55": [
+        0.0,
+        553.332
+      ],
+      "count_at_0.55": 0,
+      "prompts_per_hour_at_0.65": 0.0,
+      "ci95_at_0.65": [
+        0.0,
+        553.332
+      ],
+      "count_at_0.65": 0,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        553.332
+      ],
+      "count_at_0.75": 0
+    },
+    {
+      "environment": "esc50_rain",
+      "files": 7,
+      "hours_analysed": 0.006,
+      "prompts_per_hour_at_0.35": 0.0,
+      "ci95_at_0.35": [
+        0.0,
+        632.379
+      ],
+      "count_at_0.35": 0,
+      "prompts_per_hour_at_0.55": 0.0,
+      "ci95_at_0.55": [
+        0.0,
+        632.379
+      ],
+      "count_at_0.55": 0,
+      "prompts_per_hour_at_0.65": 0.0,
+      "ci95_at_0.65": [
+        0.0,
+        632.379
+      ],
+      "count_at_0.65": 0,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        632.379
+      ],
+      "count_at_0.75": 0
+    },
+    {
+      "environment": "esc50_helicopter",
+      "files": 7,
+      "hours_analysed": 0.006,
+      "prompts_per_hour_at_0.35": 0.0,
+      "ci95_at_0.35": [
+        0.0,
+        632.379
+      ],
+      "count_at_0.35": 0,
+      "prompts_per_hour_at_0.55": 0.0,
+      "ci95_at_0.55": [
+        0.0,
+        632.379
+      ],
+      "count_at_0.55": 0,
+      "prompts_per_hour_at_0.65": 0.0,
+      "ci95_at_0.65": [
+        0.0,
+        632.379
+      ],
+      "count_at_0.65": 0,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        632.379
+      ],
+      "count_at_0.75": 0
+    },
+    {
+      "environment": "esc50_crying_baby",
+      "files": 1,
+      "hours_analysed": 0.001,
+      "prompts_per_hour_at_0.35": 0.0,
+      "ci95_at_0.35": [
+        0.0,
+        4426.655
+      ],
+      "count_at_0.35": 0,
+      "prompts_per_hour_at_0.55": 0.0,
+      "ci95_at_0.55": [
+        0.0,
+        4426.655
+      ],
+      "count_at_0.55": 0,
+      "prompts_per_hour_at_0.65": 0.0,
+      "ci95_at_0.65": [
+        0.0,
+        4426.655
+      ],
+      "count_at_0.65": 0,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        4426.655
+      ],
+      "count_at_0.75": 0
+    },
+    {
+      "environment": "esc50_chainsaw",
+      "files": 10,
+      "hours_analysed": 0.008,
+      "prompts_per_hour_at_0.35": 0.0,
+      "ci95_at_0.35": [
+        0.0,
+        442.666
+      ],
+      "count_at_0.35": 0,
+      "prompts_per_hour_at_0.55": 0.0,
+      "ci95_at_0.55": [
+        0.0,
+        442.666
+      ],
+      "count_at_0.55": 0,
+      "prompts_per_hour_at_0.65": 0.0,
+      "ci95_at_0.65": [
+        0.0,
+        442.666
+      ],
+      "count_at_0.65": 0,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        442.666
+      ],
+      "count_at_0.75": 0
+    },
+    {
+      "environment": "esc50_thunderstorm",
+      "files": 8,
+      "hours_analysed": 0.007,
+      "prompts_per_hour_at_0.35": 0.0,
+      "ci95_at_0.35": [
+        0.0,
+        553.332
+      ],
+      "count_at_0.35": 0,
+      "prompts_per_hour_at_0.55": 0.0,
+      "ci95_at_0.55": [
+        0.0,
+        553.332
+      ],
+      "count_at_0.55": 0,
+      "prompts_per_hour_at_0.65": 0.0,
+      "ci95_at_0.65": [
+        0.0,
+        553.332
+      ],
+      "count_at_0.65": 0,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        553.332
+      ],
+      "count_at_0.75": 0
+    },
+    {
+      "environment": "esc50_wind",
+      "files": 4,
+      "hours_analysed": 0.003,
+      "prompts_per_hour_at_0.35": 0.0,
+      "ci95_at_0.35": [
+        0.0,
+        1106.664
+      ],
+      "count_at_0.35": 0,
+      "prompts_per_hour_at_0.55": 0.0,
+      "ci95_at_0.55": [
+        0.0,
+        1106.664
+      ],
+      "count_at_0.55": 0,
+      "prompts_per_hour_at_0.65": 0.0,
+      "ci95_at_0.65": [
+        0.0,
+        1106.664
+      ],
+      "count_at_0.65": 0,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        1106.664
+      ],
+      "count_at_0.75": 0
+    },
+    {
+      "environment": "esc50_sneezing",
+      "files": 8,
+      "hours_analysed": 0.007,
+      "prompts_per_hour_at_0.35": 0.0,
+      "ci95_at_0.35": [
+        0.0,
+        553.332
+      ],
+      "count_at_0.35": 0,
+      "prompts_per_hour_at_0.55": 0.0,
+      "ci95_at_0.55": [
+        0.0,
+        553.332
+      ],
+      "count_at_0.55": 0,
+      "prompts_per_hour_at_0.65": 0.0,
+      "ci95_at_0.65": [
+        0.0,
+        553.332
+      ],
+      "count_at_0.65": 0,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        553.332
+      ],
+      "count_at_0.75": 0
+    },
+    {
+      "environment": "esc50_crackling_fire",
+      "files": 1,
+      "hours_analysed": 0.001,
+      "prompts_per_hour_at_0.35": 0.0,
+      "ci95_at_0.35": [
+        0.0,
+        4426.655
+      ],
+      "count_at_0.35": 0,
+      "prompts_per_hour_at_0.55": 0.0,
+      "ci95_at_0.55": [
+        0.0,
+        4426.655
+      ],
+      "count_at_0.55": 0,
+      "prompts_per_hour_at_0.65": 0.0,
+      "ci95_at_0.65": [
+        0.0,
+        4426.655
+      ],
+      "count_at_0.65": 0,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        4426.655
+      ],
+      "count_at_0.75": 0
+    },
+    {
+      "environment": "esc50_chirping_birds",
+      "files": 5,
+      "hours_analysed": 0.004,
+      "prompts_per_hour_at_0.35": 0.0,
+      "ci95_at_0.35": [
+        0.0,
+        885.331
+      ],
+      "count_at_0.35": 0,
+      "prompts_per_hour_at_0.55": 0.0,
+      "ci95_at_0.55": [
+        0.0,
+        885.331
+      ],
+      "count_at_0.55": 0,
+      "prompts_per_hour_at_0.65": 0.0,
+      "ci95_at_0.65": [
+        0.0,
+        885.331
+      ],
+      "count_at_0.65": 0,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        885.331
+      ],
+      "count_at_0.75": 0
+    },
+    {
+      "environment": "esc50_clock_tick",
+      "files": 2,
+      "hours_analysed": 0.002,
+      "prompts_per_hour_at_0.35": 0.0,
+      "ci95_at_0.35": [
+        0.0,
+        2213.328
+      ],
+      "count_at_0.35": 0,
+      "prompts_per_hour_at_0.55": 0.0,
+      "ci95_at_0.55": [
+        0.0,
+        2213.328
+      ],
+      "count_at_0.55": 0,
+      "prompts_per_hour_at_0.65": 0.0,
+      "ci95_at_0.65": [
+        0.0,
+        2213.328
+      ],
+      "count_at_0.65": 0,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        2213.328
+      ],
+      "count_at_0.75": 0
+    },
+    {
+      "environment": "esc50_sea_waves",
+      "files": 6,
+      "hours_analysed": 0.005,
+      "prompts_per_hour_at_0.35": 0.0,
+      "ci95_at_0.35": [
+        0.0,
+        737.776
+      ],
+      "count_at_0.35": 0,
+      "prompts_per_hour_at_0.55": 0.0,
+      "ci95_at_0.55": [
+        0.0,
+        737.776
+      ],
+      "count_at_0.55": 0,
+      "prompts_per_hour_at_0.65": 0.0,
+      "ci95_at_0.65": [
+        0.0,
+        737.776
+      ],
+      "count_at_0.65": 0,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        737.776
+      ],
+      "count_at_0.75": 0
+    },
+    {
+      "environment": "esc50_footsteps",
+      "files": 3,
+      "hours_analysed": 0.003,
+      "prompts_per_hour_at_0.35": 0.0,
+      "ci95_at_0.35": [
+        0.0,
+        1475.552
+      ],
+      "count_at_0.35": 0,
+      "prompts_per_hour_at_0.55": 0.0,
+      "ci95_at_0.55": [
+        0.0,
+        1475.552
+      ],
+      "count_at_0.55": 0,
+      "prompts_per_hour_at_0.65": 0.0,
+      "ci95_at_0.65": [
+        0.0,
+        1475.552
+      ],
+      "count_at_0.65": 0,
+      "prompts_per_hour_at_0.75": 0.0,
+      "ci95_at_0.75": [
+        0.0,
+        1475.552
+      ],
+      "count_at_0.75": 0
+    }
+  ]
+}

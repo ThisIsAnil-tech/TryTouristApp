@@ -27,4 +27,28 @@ class TelephonyChannel {
       return false;
     }
   }
+
+  /// Field experiment A8: sends [body] and returns epoch-ms timings
+  /// {sent, start_ms, sent_ms, delivered_ms, parts, chars}; delivered_ms is the carrier delivery report.
+  static Future<Map<String, Object?>> sendSmsTimed(String to, String body) async {
+    try {
+      final r = await _channel.invokeMethod<Map>('sendSmsTimed', {'to': to, 'body': body});
+      return Map<String, Object?>.from(r ?? const {});
+    } on PlatformException catch (e) {
+      return {'sent': false, 'error': e.message};
+    } on MissingPluginException {
+      return {'sent': false, 'error': 'not on Android'};
+    }
+  }
+
+  /// Number of SMS segments Android will split [body] into.
+  static Future<int?> smsParts(String body) async {
+    try {
+      return await _channel.invokeMethod<int>('smsParts', {'body': body});
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
 }

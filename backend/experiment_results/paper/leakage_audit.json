@@ -1,0 +1,33 @@
+{
+  "split": "grouped by source recording",
+  "files": {
+    "train": 2892,
+    "val": 620,
+    "test": 620
+  },
+  "per_class": {
+    "train": {
+      "background": 2261,
+      "glass_break": 28,
+      "screaming": 603
+    },
+    "val": {
+      "background": 485,
+      "glass_break": 6,
+      "screaming": 129
+    },
+    "test": {
+      "background": 485,
+      "glass_break": 6,
+      "screaming": 129
+    }
+  },
+  "shared_sources": {
+    "train_test": 0,
+    "train_val": 0,
+    "val_test": 0
+  },
+  "exact_duplicate_files": 0,
+  "previous_per_file_split": "leaked: 30 of 620 test files (ESC-50 background takes A/B/C.. of one Freesound recording) shared a source with training; fixed 2026-09-28 by grouping.",
+  "limits": "YouTube/AudioSet clips are one file per video id, so same-video leakage is excluded by name; near-duplicate uploads under different ids cannot be ruled out from file names alone."
+}

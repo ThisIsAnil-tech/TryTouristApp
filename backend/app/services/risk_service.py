@@ -54,7 +54,10 @@ class RiskService:
             news_component = self.news_score(await self.news.search(f'({query}) AND (accident OR crime OR emergency OR warning OR flood OR storm)'))
         except Exception as exc:
             news_component, failures['news'] = None, str(exc)[:200]
-        historical_count = await self.db.sos_events.count_documents({'geocell': cell})
+        # Real emergencies in this cell (false alarms the tourist cancelled do not count) plus imported
+        # public incident records (scripts/seed_incident_history.py).
+        historical_count = (await self.db.sos_events.count_documents({'geocell': cell, 'status': {'$nin': ['cancelled', 'rejected']}})
+                            + await self.db.incident_history.count_documents({'geocell': cell}))
         historical_component = min(historical_count * 10.0, 100.0)
         weighted = [(0.25, historical_component)]
         if weather_component is not None: weighted.append((0.40, weather_component))

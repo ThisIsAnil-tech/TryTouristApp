@@ -12,6 +12,7 @@ import '../edge_ai/audio_monitor.dart';
 import '../edge_ai/tflite_service.dart';
 import '../emergency/sos_decision_pipeline.dart';
 import '../experiments/telemetry_service.dart';
+import '../field_tools/field_log.dart';
 import '../risk/local_risk_cache.dart';
 import 'foreground_monitor.dart';
 import 'gps_behavior.dart';
@@ -45,6 +46,9 @@ class MonitoringController {
   String audioStatus = 'Model not loaded';
   String? lastLabel;
   bool active = false;
+  // Battery experiment modes (Field tools): switch sensors off to isolate their cost. Normal use keeps both on.
+  bool gpsEnabled = true;
+  bool meshEnabled = true;
   bool _initialised = false;
   final List<String> log = [];
   void Function()? onLocationUpdated;
@@ -75,6 +79,8 @@ class MonitoringController {
     pipeline.onChanged = _notify;
     comms.onLog = _log;
     comms.mesh.onChanged = _notify;
+    comms.mesh.onTrace = (r) => FieldLog.add(7, 'mesh_trace', r);
+    comms.mesh.onForward = (r) => FieldLog.add(7, 'mesh_forward', r);
     audio.onPrediction = (p) {
       lastLabel = p.topLabel;
       audioStatus = 'Listening · ${p.topLabel} ${(p.probabilities[p.topIndex] * 100).toStringAsFixed(0)}%';
@@ -108,11 +114,13 @@ class MonitoringController {
     monitoringDeviceIdHash = deviceId;
     await ForegroundMonitor.start();
     gps.reset();
-    positionSub = Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 5),
-    ).listen(_onPosition, onError: (Object e) => _log('GPS error: $e'));
-    // The stream is silent while the tourist is stationary, so stoppage is also checked on a timer.
-    _stoppageTimer = Timer.periodic(const Duration(seconds: 30), (_) => _checkStoppage());
+    if (gpsEnabled) {
+      positionSub = Geolocator.getPositionStream(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 5),
+      ).listen(_onPosition, onError: (Object e) => _log('GPS error: $e'));
+      // The stream is silent while the tourist is stationary, so stoppage is also checked on a timer.
+      _stoppageTimer = Timer.periodic(const Duration(seconds: 30), (_) => _checkStoppage());
+    }
     if (tflite.interpreter != null) {
       try {
         await audio.start();
@@ -122,7 +130,7 @@ class MonitoringController {
         _log('Audio monitoring not started: $e');
       }
     }
-    await comms.start();
+    await comms.start(withMesh: meshEnabled);
     active = true;
     _log('Monitoring started');
   }
@@ -182,6 +190,35 @@ class MonitoringController {
     );
     _log('SOS ${payload.clientEventId.substring(0, 8)} ($trigger) dispatching');
     return payload;
+  }
+
+  /// Field experiments A9/A10: a real SOS marked as a test, optionally forced onto one tier; emergency
+  /// contacts are NOT messaged. The per-stage timeline is stored in the field log.
+  Future<DispatchResult> testSos({String? onlyTier}) async {
+    await initialize();
+    if (await storage.read(key: 'user_id') == null) await _ensureDevice();
+    final payload = await _buildPayload(trigger: 'manual');
+    final startedAt = DateTime.now().toUtc();
+    final result = await comms.dispatch(payload, onlyTier: onlyTier, notifyContacts: false);
+    await FieldLog.add(12, 'sos_tier_timing', {
+      'only_tier': onlyTier ?? 'auto (internet -> sms -> mesh)',
+      'client_event_id': payload.clientEventId,
+      'phone_start_utc': startedAt.toIso8601String(),
+      'result_tier': result.tier,
+      'delivered': result.delivered,
+      'event_id': result.eventId,
+      'timeline': comms.lastTimeline,
+    });
+    _log('TEST ${result.describe()}');
+    return result;
+  }
+
+  /// Builds a signed EG1 packet for a test SOS (SMS timing experiment A8).
+  Future<(EmergencyPayload, String?)> testPacket() async {
+    await initialize();
+    if (await storage.read(key: 'user_id') == null) await _ensureDevice();
+    final payload = await _buildPayload(trigger: 'manual');
+    return (payload, await comms.packetFor(payload));
   }
 
   Future<DispatchResult> manualSos() async {

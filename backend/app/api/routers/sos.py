@@ -10,7 +10,8 @@ router = APIRouter(prefix='/sos', tags=['SOS'])
 
 @router.post('')
 async def create(request: Request, payload: SOSCreate, user=Depends(get_current_user), db=Depends(get_db)):
-    await enforce_rate_limit(request, 'sos', int(settings.sos_rate_limit.split('/')[0]), 60)
+    # Per tourist, not per IP: in a mass incident many phones share one carrier-NAT address.
+    await enforce_rate_limit(request, 'sos', int(settings.sos_rate_limit.split('/')[0]), 60, subject=user['public_id'])
     try:
         return await SOSService(db).create(user, payload.model_dump())
     except ValueError as exc:

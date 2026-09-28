@@ -1,0 +1,28 @@
+{
+  "MobileNetV2 (shipped)": {
+    "roc_auc": 0.8557,
+    "average_precision": 0.6691,
+    "recall_at_fpr_5pct": 0.4975,
+    "recall_at_fpr_1pct": 0.2605,
+    "fpr_at_recall_80pct": 0.2722
+  },
+  "Small CNN (from scratch)": {
+    "roc_auc": 0.8417,
+    "average_precision": 0.6107,
+    "recall_at_fpr_5pct": 0.4367,
+    "recall_at_fpr_1pct": 0.1973,
+    "fpr_at_recall_80pct": 0.2578
+  },
+  "Energy threshold": {
+    "roc_auc": 0.6742,
+    "average_precision": 0.3497,
+    "recall_at_fpr_5pct": 0.1625,
+    "recall_at_fpr_1pct": 0.0856,
+    "fpr_at_recall_80pct": 0.5796
+  },
+  "_note": "Window level, distress (scream or glass) vs background. Distress windows are the loud windows of each distress clip (weak labels), which favours the energy baseline.",
+  "_support": {
+    "distress_windows": 806,
+    "background_windows": 3406
+  }
+}

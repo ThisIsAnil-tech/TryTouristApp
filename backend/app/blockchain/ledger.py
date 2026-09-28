@@ -6,9 +6,11 @@ every later link, and the node signature detects re-hashed forgeries made
 without the signing key. This is a permissioned single-authority chain; the
 public key is exposed so third parties can verify exported blocks.
 """
+import asyncio
 import base64
 import hashlib
 import json
+import random
 from pymongo.errors import DuplicateKeyError
 from app.blockchain.keys import ledger_signing_key
 from app.utils.time import utcnow
@@ -42,6 +44,18 @@ def verify_block(block: dict, prev_hash: str) -> str | None:
     return None
 
 
+_append_locks: dict = {}
+
+
+def _append_lock() -> asyncio.Lock:
+    """One lock per event loop (a Lock is bound to the loop it is first used on)."""
+    loop = asyncio.get_running_loop()
+    if loop not in _append_locks:
+        _append_locks.clear()
+        _append_locks[loop] = asyncio.Lock()
+    return _append_locks[loop]
+
+
 class Ledger:
     def __init__(self, db):
         self.col = db.ledger_blocks
@@ -58,14 +72,17 @@ class Ledger:
 
     async def append(self, tx_type: str, data: dict) -> dict:
         tx = json.loads(canonical({'type': tx_type, 'data': data}))  # only JSON primitives are hashed
-        for _ in range(8):
-            head = await self._head()
-            try:
-                if head is None:
-                    head = await self._insert(0, GENESIS_PREV, {'type': 'GENESIS', 'data': {}})
-                return await self._insert(head['index'] + 1, head['hash'], tx)
-            except DuplicateKeyError:
-                continue  # another writer took this index; re-read the head
+        # Appends are serialised within this process; the unique index + retry handles other workers.
+        async with _append_lock():
+            for attempt in range(40):
+                head = await self._head()
+                try:
+                    if head is None:
+                        head = await self._insert(0, GENESIS_PREV, {'type': 'GENESIS', 'data': {}})
+                    return await self._insert(head['index'] + 1, head['hash'], tx)
+                except DuplicateKeyError:
+                    # Another worker took this index; back off with jitter and re-read the head.
+                    await asyncio.sleep(random.uniform(0, 0.005 * (attempt + 1)))
         raise RuntimeError('Ledger append contention')
 
     async def find(self, tx_type: str, **fields) -> list[dict]:

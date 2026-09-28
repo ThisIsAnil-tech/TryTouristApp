@@ -224,3 +224,59 @@ async def test_risk_service_uses_live_components_when_available(env, monkeypatch
     cached = (await http.get(f'{API}/risk/current', headers=th, params={'lat': 10.0, 'lon': 76.0})).json()
     assert cached['score'] == r['score']
     assert RiskService.weather_score({'wind': {'speed': 1}}) == 0.0
+
+
+async def _burst(http, make_user, n):
+    import asyncio
+    users = []
+    for _ in range(n):
+        _, h = await make_user('tourist')
+        device, _ = await register_device(http, h)
+        users.append((h, device))
+
+    async def one(h, device):
+        t0 = time.perf_counter()
+        r = await http.post(f'{API}/sos', headers=h, json={'device_id_hash': device, 'lat': 12.97, 'lon': 77.59, 'trigger_source': 'manual',
+                                                           'client_event_id': uuid.uuid4().hex})
+        return r.status_code, time.perf_counter() - t0
+    return await asyncio.gather(*(one(h, d) for h, d in users))
+
+
+async def test_mass_incident_burst_every_tourist_gets_an_emergency(env, monkeypatch):
+    """Mass incident: 60 different tourists behind one address (carrier NAT) press SOS at once."""
+    http, make_user = env
+    results = await _burst(http, make_user, 60)
+    codes = [c for c, _ in results]
+    assert codes.count(200) == 60, codes
+    assert (await state.db.sos_events.count_documents({})) == 60
+    assert (await http.get(f'{API}/ledger/verify', headers=(await make_user('admin'))[1])).json()['valid']
+
+
+async def test_sos_rate_limit_is_per_tourist(env, monkeypatch):
+    http, make_user = env
+    monkeypatch.setattr(settings, 'sos_rate_limit', '3/minute')
+    _, h = await make_user('tourist')
+    device, _ = await register_device(http, h)
+    codes = [(await http.post(f'{API}/sos', headers=h, json={'device_id_hash': device, 'lat': 1.0, 'lon': 1.0, 'trigger_source': 'manual',
+                                                             'client_event_id': uuid.uuid4().hex})).status_code for _ in range(4)]
+    assert codes == [200, 200, 200, 429]
+    _, other = await make_user('tourist')
+    other_device, _ = await register_device(http, other)
+    r = await http.post(f'{API}/sos', headers=other, json={'device_id_hash': other_device, 'lat': 1.0, 'lon': 1.0, 'trigger_source': 'manual'})
+    assert r.status_code == 200
+
+
+async def test_deferred_ledger_mode_still_opens_the_emergency(env, monkeypatch):
+    import asyncio
+    http, make_user = env
+    monkeypatch.setattr(settings, 'sos_ledger_mode', 'deferred')
+    tourist, th = await make_user('tourist')
+    device, _ = await register_device(http, th)
+    r = await http.post(f'{API}/sos', headers=th, json={'device_id_hash': device, 'lat': 1.0, 'lon': 1.0, 'trigger_source': 'manual'})
+    assert r.status_code == 200 and r.json()['event_id_public']
+    for _ in range(50):
+        if await state.db.ledger_blocks.find_one({'tx.type': 'EMERGENCY_OPENED', 'tx.data.event_id': r.json()['event_id_public']}):
+            break
+        await asyncio.sleep(0.05)
+    else:
+        raise AssertionError('deferred ledger block was never written')

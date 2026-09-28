@@ -1,0 +1,41 @@
+{
+  "method": "Post-training quantisation of the shipped model; accuracy on the grouped test windows; latency = TFLite invoke only, batch 1, 4 threads, on the DESKTOP (phone numbers come from the in-app Edge benchmark). Variants in ml/.cache/variants/ for adb push.",
+  "rows": [
+    {
+      "variant": "float32",
+      "size_kb": 1591.4,
+      "window_accuracy": 0.8675,
+      "macro_f1": 0.7462,
+      "distress_roc_auc": 0.8557,
+      "desktop_model_ms_mean": 0.703,
+      "desktop_model_ms_p95": 0.871
+    },
+    {
+      "variant": "float16",
+      "size_kb": 855.8,
+      "window_accuracy": 0.8685,
+      "macro_f1": 0.7369,
+      "distress_roc_auc": 0.8565,
+      "desktop_model_ms_mean": 0.718,
+      "desktop_model_ms_p95": 0.936
+    },
+    {
+      "variant": "int8_dynamic",
+      "size_kb": 558.2,
+      "window_accuracy": 0.8678,
+      "macro_f1": 0.7344,
+      "distress_roc_auc": 0.8551,
+      "desktop_model_ms_mean": 1.462,
+      "desktop_model_ms_p95": 1.778
+    },
+    {
+      "variant": "int8_full",
+      "size_kb": 631.1,
+      "window_accuracy": 0.8644,
+      "macro_f1": 0.7078,
+      "distress_roc_auc": 0.8467,
+      "desktop_model_ms_mean": 0.668,
+      "desktop_model_ms_p95": 0.815
+    }
+  ]
+}

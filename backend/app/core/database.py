@@ -44,6 +44,8 @@ async def ensure_indexes() -> None:
     await state.db.location_events.create_index([('user_id', 1), ('recorded_at', -1)])
     await state.db.location_events.create_index([('lat', 1), ('lon', 1), ('recorded_at', -1)])
     await state.db.risk_snapshots.create_index([('geocell', 1), ('created_at', -1)])
+    await state.db.incident_history.create_index('geocell')
+    await state.db.incident_history.create_index('source_id', unique=True)
     await state.db.sos_events.create_index([('user_id', 1), ('created_at', -1)])
     await state.db.sos_events.create_index(
         'event_id_public',

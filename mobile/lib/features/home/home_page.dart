@@ -279,6 +279,14 @@ class _HomePageState extends State<HomePage> {
                   ),
                   const Divider(height: 1, indent: 56),
                   ListTile(
+                    leading: const Icon(Icons.speed_outlined),
+                    title: const Text('Field experiment tools'),
+                    subtitle: const Text('Phone benchmark, battery, tier timing, SMS and mesh tests.'),
+                    trailing: const Icon(Icons.arrow_forward_ios, size: 15),
+                    onTap: () => context.push('/field-tools'),
+                  ),
+                  const Divider(height: 1, indent: 56),
+                  ListTile(
                     leading: const Icon(Icons.history),
                     title: const Text('Emergency history'),
                     trailing: const Icon(Icons.arrow_forward_ios, size: 15),

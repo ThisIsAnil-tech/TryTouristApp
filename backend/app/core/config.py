@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     identity_master_key: str = ''
     ledger_signing_key: str = ''
     emergency_access_ttl_minutes: int = 60
+    # 'inline': POST /sos writes the EMERGENCY_OPENED audit-ledger block before answering (default).
+    # 'deferred': the block is written right after the response, keeping it off the alert latency path.
+    sos_ledger_mode: str = 'inline'
     # Background refresh of the Risk Score Database for zones with recent activity.
     risk_refresh_enabled: bool = True
     risk_refresh_interval_seconds: int = 900

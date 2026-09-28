@@ -43,7 +43,13 @@ Map<String, dynamic> gpsExperiment() {
     final actual = scenario == 'incapacitated_stop';
     final track = _track(rng, scenario, stopMinutes);
     final device = GpsBehaviorAnalyzer();
+    // Ablation: same analyzer, risk adaptation off (always the 20 min base limit).
+    final noRisk = GpsBehaviorAnalyzer();
+    // Fair baseline: same anchor + timer mechanics, fixed 20 min, no travel gating, no risk adaptation.
+    final fixedTimer = GpsBehaviorAnalyzer(minTravelMeters: 0, minStoppage: const Duration(minutes: 20));
     var predicted = false;
+    var predictedNoRisk = false;
+    var fixedTimerRule = false;
     var fixedRule = false;
     DateTime? lastFix;
     ({double lat, double lon})? lastPos;
@@ -52,10 +58,14 @@ Map<String, dynamic> gpsExperiment() {
       // 30 s timer evaluations between fixes, as in MonitoringController.
       while (!nextTimer.isAfter(f.t)) {
         if (device.evaluate(nextTimer, riskScore: risk) != null) predicted = true;
+        if (noRisk.evaluate(nextTimer) != null) predictedNoRisk = true;
+        if (fixedTimer.evaluate(nextTimer) != null) fixedTimerRule = true;
         nextTimer = nextTimer.add(const Duration(seconds: 30));
       }
       if (f.emitted) {
         if (device.addFix(f.lat, f.lon, f.t, riskScore: risk) != null) predicted = true;
+        if (noRisk.addFix(f.lat, f.lon, f.t) != null) predictedNoRisk = true;
+        if (fixedTimer.addFix(f.lat, f.lon, f.t) != null) fixedTimerRule = true;
         // Baseline: backend fixed rule -- consecutive received fixes <20 m apart and >= 5 min apart.
         if (lastFix != null && lastPos != null) {
           final d = _meters(lastPos.lat, lastPos.lon, f.lat, f.lon);
@@ -68,7 +78,11 @@ Map<String, dynamic> gpsExperiment() {
     rows.add({
       'actual_anomaly': actual,
       'predicted_anomaly': predicted,
-      'fixed_threshold_anomaly': fixedRule,
+      'fixed_threshold_anomaly': fixedTimerRule,
+      'no_risk_adaptation_anomaly': predictedNoRisk,
+      // Old baseline kept for transparency: needs two consecutive received fixes >= 5 min apart, which the
+      // 5 m distance filter never produces under 5 m GPS noise, hence its zero recall.
+      'consecutive_fix_rule_anomaly': fixedRule,
       'scenario': scenario,
       'stop_minutes': stopMinutes,
       'risk_score': double.parse(risk.toStringAsFixed(1)),
@@ -78,7 +92,8 @@ Map<String, dynamic> gpsExperiment() {
     'source': 'simulation',
     'method': 'Real GpsBehaviorAnalyzer (mobile) on 600 simulated 2-hour tracks: 1.4 m/s walking, 5 m GPS noise, '
         'fixes every 5 s through a 5 m distance filter, 30 s timer checks; risk uniformly 0-100. Ground truth = unplanned stop '
-        '>= 25 min. Baseline = backend fixed rule (consecutive fixes <20 m, >= 5 min apart).',
+        '>= 25 min. Baseline (fixed_threshold_anomaly) = fixed 20 min stop timer with the same 30 m anchor and 30 s checks, '
+        'no travel requirement and no risk adaptation; no_risk_adaptation_anomaly = device analyzer with risk ignored.',
     'rows': rows,
   };
 }

@@ -45,8 +45,11 @@ class CommunicationController {
   void Function(String message)? onLog;
   static const _contactsKey = 'emergency_contacts_cache_v1';
 
-  Future<void> start() async {
-    await mesh.start();
+  /// Stage timings of the most recent [dispatch], ms from its start (tier-fallback experiment).
+  List<Map<String, Object?>> lastTimeline = const [];
+
+  Future<void> start({bool withMesh = true}) async {
+    if (withMesh) await mesh.start();
     _retryTimer = Timer.periodic(const Duration(seconds: 60), (_) => retryPending());
     _connSub = Connectivity().onConnectivityChanged.listen((_) => retryPending());
     await refreshContactsCache();
@@ -88,6 +91,9 @@ class CommunicationController {
     return raw == null ? [] : List<String>.from(jsonDecode(raw) as List);
   }
 
+  Future<String?> packetFor(EmergencyPayload p) => _packetFor(p);
+  Future<String?> smsGatewayNumber() => _smsGatewayNumber();
+
   Future<String?> _packetFor(EmergencyPayload p) async {
     final key = await storage.read(key: 'mesh_key');
     return key == null ? null : EmergencyPacket.build(p, key);
@@ -114,14 +120,14 @@ class CommunicationController {
     }
   }
 
-  Future<DispatchResult?> _sms(EmergencyPayload p, String? packet) async {
+  Future<DispatchResult?> _sms(EmergencyPayload p, String? packet, {bool notifyContacts = true}) async {
     if (!await TelephonyChannel.hasCellularService()) return null;
     if (!await Permission.sms.request().isGranted) return null;
     final gateway = await _smsGatewayNumber();
     var backendOk = false;
     if (gateway != null && packet != null) backendOk = await TelephonyChannel.sendSms(gateway, packet);
     var contactsOk = 0;
-    for (final phone in await _cachedContacts()) {
+    for (final phone in notifyContacts ? await _cachedContacts() : const <String>[]) {
       if (await TelephonyChannel.sendSms(phone, p.contactSms())) contactsOk++;
     }
     if (!backendOk && contactsOk == 0) return null;
@@ -129,16 +135,35 @@ class CommunicationController {
   }
 
   /// Sends an emergency through the first tier that works.
-  Future<DispatchResult> dispatch(EmergencyPayload p) async {
+  ///
+  /// Field experiments only: [onlyTier] (internet | sms | mesh) skips the other tiers and
+  /// [notifyContacts] = false keeps test alerts away from the real emergency contacts.
+  Future<DispatchResult> dispatch(EmergencyPayload p, {String? onlyTier, bool notifyContacts = true}) async {
+    final sw = Stopwatch()..start();
+    final timeline = <Map<String, Object?>>[];
+    void mark(String stage, [Object? detail]) => timeline.add({'stage': stage, 'ms': sw.elapsedMilliseconds, if (detail != null) 'detail': '$detail'});
+    lastTimeline = timeline;
+    bool use(String tier) => onlyTier == null || onlyTier == tier;
     final packet = await _packetFor(p);
-    final internet = await _internet(p);
+    mark('packet_built', packet?.length);
+    DispatchResult? internet;
+    if (use('internet')) {
+      mark('internet_start');
+      internet = await _internet(p);
+      mark('internet_end', internet?.tier ?? 'unreachable');
+    }
     if (internet != null) {
       if (packet != null) await retryStore.remove(p.clientEventId);
       onLog?.call(internet.describe());
       return internet;
     }
     final pending = PendingEmergency(payload: p, packet: packet ?? '', queuedAt: DateTime.now(), attempts: 1);
-    final sms = await _sms(p, packet);
+    DispatchResult? sms;
+    if (use('sms')) {
+      mark('sms_start');
+      sms = await _sms(p, packet, notifyContacts: notifyContacts);
+      mark('sms_end', sms == null ? 'unavailable' : (sms.delivered ? 'sent_to_gateway' : 'contacts_only'));
+    }
     if (sms != null) {
       pending.lastTier = 'sms';
       // Only the server copy confirms the emergency; keep retrying the internet tier until then.
@@ -150,7 +175,9 @@ class CommunicationController {
       onLog?.call(sms.describe());
       return sms;
     }
-    if (packet != null && await mesh.originate(packet)) {
+    if (use('mesh')) mark('mesh_start');
+    if (use('mesh') && packet != null && await mesh.originate(packet)) {
+      mark('mesh_handed_off');
       pending
         ..lastTier = 'mesh'
         ..meshHandoffs = 1;
@@ -158,6 +185,7 @@ class CommunicationController {
       onLog?.call('Mesh hand-off');
       return DispatchResult('mesh', false);
     }
+    mark('queued');
     pending.lastTier = 'queued';
     await retryStore.put(pending);
     return DispatchResult('queued', false);

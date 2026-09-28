@@ -8,6 +8,7 @@ import '../features/history/history_page.dart';
 import '../features/settings/settings_page.dart';
 import '../features/experiments/experiments_page.dart';
 import '../features/profile/emergency_profile_page.dart';
+import '../features/field_tools/field_tools_page.dart';
 
 class EdgeGuardApp extends StatelessWidget {
   const EdgeGuardApp({super.key});
@@ -20,5 +21,6 @@ class EdgeGuardApp extends StatelessWidget {
     GoRoute(path:'/settings',builder:(_,__)=>const SettingsPage()),
     GoRoute(path:'/experiments',builder:(_,__)=>const ExperimentsPage()),
     GoRoute(path:'/profile',builder:(_,__)=>const EmergencyProfilePage()),
+    GoRoute(path:'/field-tools',builder:(_,__)=>const FieldToolsPage()),
   ]));
 }

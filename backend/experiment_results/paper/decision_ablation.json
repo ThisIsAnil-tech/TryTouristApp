@@ -1,0 +1,187 @@
+{
+  "method": "Each test clip streamed as on the phone (2.1 s window, 1 s step, whole clip); a clip is flagged when the rule fires at least once. Background clips are 5-10 s, so clip_false_alarm_rate is per clip; see false_alarms*.json for per-hour rates.",
+  "note": "At a fixed risk level the adaptive rule IS a fixed threshold (0.75 at risk 0, 0.55 at 50, 0.35 at 100). Its benefit can only appear when the risk score correlates with where emergencies happen, which needs field or incident data (see human_intervention.md, A5).",
+  "clips": {
+    "background": 485,
+    "glass_break": 6,
+    "screaming": 129
+  },
+  "rows": [
+    {
+      "rule": "single window >= 0.35",
+      "recall": 0.8296,
+      "precision": 0.5517,
+      "f1": 0.6627,
+      "clip_false_alarm_rate": 0.1876,
+      "fired_fraction_per_class": {
+        "background": 0.1876,
+        "glass_break": 1.0,
+        "screaming": 0.8217
+      },
+      "tp": 112,
+      "fp": 91,
+      "fn": 23,
+      "tn": 394
+    },
+    {
+      "rule": "single window >= 0.55",
+      "recall": 0.7407,
+      "precision": 0.641,
+      "f1": 0.6873,
+      "clip_false_alarm_rate": 0.1155,
+      "fired_fraction_per_class": {
+        "background": 0.1155,
+        "glass_break": 1.0,
+        "screaming": 0.7287
+      },
+      "tp": 100,
+      "fp": 56,
+      "fn": 35,
+      "tn": 429
+    },
+    {
+      "rule": "single window >= 0.65",
+      "recall": 0.7037,
+      "precision": 0.7197,
+      "f1": 0.7116,
+      "clip_false_alarm_rate": 0.0763,
+      "fired_fraction_per_class": {
+        "background": 0.0763,
+        "glass_break": 1.0,
+        "screaming": 0.6899
+      },
+      "tp": 95,
+      "fp": 37,
+      "fn": 40,
+      "tn": 448
+    },
+    {
+      "rule": "single window >= 0.75",
+      "recall": 0.6519,
+      "precision": 0.7521,
+      "f1": 0.6984,
+      "clip_false_alarm_rate": 0.0598,
+      "fired_fraction_per_class": {
+        "background": 0.0598,
+        "glass_break": 1.0,
+        "screaming": 0.6357
+      },
+      "tp": 88,
+      "fp": 29,
+      "fn": 47,
+      "tn": 456
+    },
+    {
+      "rule": "2-of-3 fixed 0.35",
+      "recall": 0.6667,
+      "precision": 0.75,
+      "f1": 0.7059,
+      "clip_false_alarm_rate": 0.0619,
+      "fired_fraction_per_class": {
+        "background": 0.0619,
+        "glass_break": 1.0,
+        "screaming": 0.6512
+      },
+      "tp": 90,
+      "fp": 30,
+      "fn": 45,
+      "tn": 455
+    },
+    {
+      "rule": "2-of-3 fixed 0.55",
+      "recall": 0.5704,
+      "precision": 0.8021,
+      "f1": 0.6667,
+      "clip_false_alarm_rate": 0.0392,
+      "fired_fraction_per_class": {
+        "background": 0.0392,
+        "glass_break": 1.0,
+        "screaming": 0.5504
+      },
+      "tp": 77,
+      "fp": 19,
+      "fn": 58,
+      "tn": 466
+    },
+    {
+      "rule": "2-of-3 fixed 0.65",
+      "recall": 0.5037,
+      "precision": 0.8193,
+      "f1": 0.6239,
+      "clip_false_alarm_rate": 0.0309,
+      "fired_fraction_per_class": {
+        "background": 0.0309,
+        "glass_break": 1.0,
+        "screaming": 0.4806
+      },
+      "tp": 68,
+      "fp": 15,
+      "fn": 67,
+      "tn": 470
+    },
+    {
+      "rule": "2-of-3 fixed 0.75",
+      "recall": 0.4519,
+      "precision": 0.8356,
+      "f1": 0.5865,
+      "clip_false_alarm_rate": 0.0247,
+      "fired_fraction_per_class": {
+        "background": 0.0247,
+        "glass_break": 1.0,
+        "screaming": 0.4264
+      },
+      "tp": 61,
+      "fp": 12,
+      "fn": 74,
+      "tn": 473
+    },
+    {
+      "rule": "2-of-3 adaptive (risk 0 -> 0.75)",
+      "recall": 0.4519,
+      "precision": 0.8356,
+      "f1": 0.5865,
+      "clip_false_alarm_rate": 0.0247,
+      "fired_fraction_per_class": {
+        "background": 0.0247,
+        "glass_break": 1.0,
+        "screaming": 0.4264
+      },
+      "tp": 61,
+      "fp": 12,
+      "fn": 74,
+      "tn": 473
+    },
+    {
+      "rule": "2-of-3 adaptive (risk 50 -> 0.55)",
+      "recall": 0.5704,
+      "precision": 0.8021,
+      "f1": 0.6667,
+      "clip_false_alarm_rate": 0.0392,
+      "fired_fraction_per_class": {
+        "background": 0.0392,
+        "glass_break": 1.0,
+        "screaming": 0.5504
+      },
+      "tp": 77,
+      "fp": 19,
+      "fn": 58,
+      "tn": 466
+    },
+    {
+      "rule": "2-of-3 adaptive (risk 100 -> 0.35)",
+      "recall": 0.6667,
+      "precision": 0.75,
+      "f1": 0.7059,
+      "clip_false_alarm_rate": 0.0619,
+      "fired_fraction_per_class": {
+        "background": 0.0619,
+        "glass_break": 1.0,
+        "screaming": 0.6512
+      },
+      "tp": 90,
+      "fp": 30,
+      "fn": 45,
+      "tn": 455
+    }
+  ]
+}

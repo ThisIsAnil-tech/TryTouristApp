@@ -37,16 +37,28 @@ class MeshService {
   bool running = false;
   Timer? _beaconTimer;
   void Function()? onChanged;
+
+  // ---- field experiment A7 (Field tools) ----
+  /// astar (the patent's routing) | random (random eligible neighbour) | flood (every eligible neighbour).
+  String routingMode = 'astar';
+  static const routingModes = ['astar', 'random', 'flood'];
+  /// Called on the gateway phone with the packet's per-node trace when it uploads a relayed SOS.
+  void Function(Map<String, Object?> record)? onTrace;
+  void Function(Map<String, Object?> record)? onForward;
+  final Map<String, Completer<int>> _pings = {};
+  final Random _rng = Random();
   String status = 'Mesh off';
 
   int get connectedCount => _connected.length;
   int get heldCount => _held.length;
+  Iterable<MeshNeighbor> get connectedNeighbors => neighbors.values.where((n) => _connected.contains(n.endpointId));
 
   Future<void> start() async {
     if (running) return;
     final prefs = await SharedPreferences.getInstance();
     nodeId = prefs.getString('mesh_node_id') ?? _randomId();
     await prefs.setString('mesh_node_id', nodeId);
+    routingMode = prefs.getString('mesh_routing_mode') ?? 'astar';
     running = true;
     try {
       await _nearby.startAdvertising(nodeId, _strategy,
@@ -81,7 +93,41 @@ class MeshService {
   Future<bool> originate(String packet) async {
     final id = EmergencyPacket.eventIdOf(packet);
     if (id != null) _seen.add(id);
-    return _forward({'type': 'sos', 'packet': packet, 'hops': 0, 'path': [nodeId]}, null);
+    return _forward({'type': 'sos', 'packet': packet, 'hops': 0, 'path': [nodeId], 'trace': <Object>[]}, null);
+  }
+
+  Future<void> setRoutingMode(String mode) async {
+    routingMode = mode;
+    await (await SharedPreferences.getInstance()).setString('mesh_routing_mode', mode);
+    onChanged?.call();
+  }
+
+  /// Round-trip times (ms) of [count] pings to a connected neighbour; -1 = no reply within 5 s.
+  /// Clock-free per-link latency: one-way ~ RTT / 2.
+  Future<List<int>> ping(String endpointId, {int count = 20, int bytes = 0}) async {
+    final out = <int>[];
+    for (var i = 0; i < count; i++) {
+      final id = '${nodeId}_${DateTime.now().microsecondsSinceEpoch}';
+      final done = Completer<int>();
+      _pings[id] = done;
+      final sw = Stopwatch()..start();
+      final ok = await _sendTo(endpointId, {'type': 'ping', 'id': id, 'pad': 'x' * bytes});
+      if (!ok) {
+        _pings.remove(id);
+        out.add(-1);
+        continue;
+      }
+      try {
+        await done.future.timeout(const Duration(seconds: 5));
+        out.add(sw.elapsedMilliseconds);
+      } on TimeoutException {
+        out.add(-1);
+      } finally {
+        _pings.remove(id);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    return out;
   }
 
   // ---- Nearby callbacks -------------------------------------------------
@@ -137,32 +183,72 @@ class MeshService {
       _flushHeld();
       return;
     }
+    if (msg['type'] == 'ping') {
+      await _sendTo(endpointId, {'type': 'pong', 'id': msg['id']});
+      return;
+    }
+    if (msg['type'] == 'pong') {
+      _pings[msg['id']]?.complete(0);
+      return;
+    }
     if (msg['type'] != 'sos') return;
+    final rxMs = DateTime.now().millisecondsSinceEpoch;
     final packet = msg['packet'] as String? ?? '';
     final id = EmergencyPacket.eventIdOf(packet);
     if (id == null || _seen.contains(id)) return; // loop / duplicate suppression
     _seen.add(id);
     final hops = (msg['hops'] as num?)?.toInt() ?? 0;
     final path = List<String>.from((msg['path'] as List?) ?? const []);
-    if (await isGateway() && await uploadAsGateway(packet, hops, path)) {
-      onChanged?.call();
-      return;
+    // Per-node residence times use only this phone's clock, so they are valid without clock sync.
+    final trace = [...((msg['trace'] as List?) ?? const []), {'n': nodeId, 'rx': rxMs}];
+    if (await isGateway()) {
+      final uploadStart = DateTime.now().millisecondsSinceEpoch;
+      if (await uploadAsGateway(packet, hops, path)) {
+        onTrace?.call({'event_id': id, 'hops': hops, 'path': [...path, nodeId], 'routing_mode': msg['mode'] ?? 'astar',
+                       'trace': trace, 'gateway_rx_ms': rxMs, 'upload_start_ms': uploadStart,
+                       'upload_end_ms': DateTime.now().millisecondsSinceEpoch});
+        onChanged?.call();
+        return;
+      }
     }
-    await _forward({'type': 'sos', 'packet': packet, 'hops': hops, 'path': [...path, nodeId]}, endpointId);
+    await _forward({'type': 'sos', 'packet': packet, 'hops': hops, 'path': [...path, nodeId], 'trace': trace, 'mode': msg['mode']}, endpointId);
   }
 
   // ---- routing ------------------------------------------------------------
   Future<bool> _forward(Map<String, dynamic> msg, String? receivedFrom) async {
     final candidates = neighbors.values.where((n) => _connected.contains(n.endpointId)).toList();
-    final next = MeshRouting.selectNextHop(
-        hopsTraversed: msg['hops'] as int, path: List<String>.from(msg['path'] as List), neighbors: candidates, receivedFrom: receivedFrom);
-    if (next == null) {
+    final path = List<String>.from(msg['path'] as List);
+    final hops = msg['hops'] as int;
+    final List<MeshNeighbor> targets;
+    if (routingMode == 'astar') {
+      final next = MeshRouting.selectNextHop(hopsTraversed: hops, path: path, neighbors: candidates, receivedFrom: receivedFrom);
+      targets = next == null ? const [] : [next];
+    } else {
+      // Baselines for the field comparison; same loop, duplicate and hop-limit rules as A*.
+      final eligible = hops >= MeshRouting.maxHops
+          ? <MeshNeighbor>[]
+          : candidates.where((n) => !path.contains(n.nodeId) && n.endpointId != receivedFrom).toList();
+      targets = routingMode == 'flood' || eligible.isEmpty ? eligible : [eligible[_rng.nextInt(eligible.length)]];
+    }
+    if (targets.isEmpty) {
       _held.add({...msg, 'from': receivedFrom});
       onChanged?.call();
       return false;
     }
     // 'hops' on the wire = hops traversed when the packet arrives at the receiver.
-    final sent = await _sendTo(next.endpointId, {...msg, 'hops': (msg['hops'] as int) + 1});
+    final trace = [...((msg['trace'] as List?) ?? const [])];
+    if (trace.isNotEmpty && (trace.last as Map)['n'] == nodeId) {
+      trace[trace.length - 1] = {...(trace.last as Map), 'tx': DateTime.now().millisecondsSinceEpoch};
+    } else {
+      trace.add({'n': nodeId, 'tx': DateTime.now().millisecondsSinceEpoch}); // origin
+    }
+    var sent = false;
+    for (final t in targets) {
+      sent = await _sendTo(t.endpointId, {...msg, 'hops': hops + 1, 'trace': trace, 'mode': msg['mode'] ?? routingMode}) || sent;
+    }
+    // Every transmission is counted so flooding's overhead can be compared with A* (field log, exp 7).
+    onForward?.call({'event_id': EmergencyPacket.eventIdOf(msg['packet'] as String? ?? ''), 'node': nodeId, 'mode': msg['mode'] ?? routingMode,
+                     'hops': hops, 'transmissions': targets.length, 'sent': sent});
     if (!sent) _held.add({...msg, 'from': receivedFrom});
     onChanged?.call();
     return sent;

@@ -1,4 +1,7 @@
+import asyncio
+import logging
 from datetime import timedelta
+from app.core.config import settings
 from app.services.decision_engine import decide
 from app.services.risk_service import RiskService
 from app.services.communication_service import CommunicationService
@@ -10,6 +13,8 @@ from app.utils.time import utcnow
 
 ACTIVE_STATUSES = ['processing', 'delivered', 'partial']
 AUTO_DEDUPE_WINDOW = timedelta(minutes=10)
+logger = logging.getLogger(__name__)
+_ledger_tasks: set[asyncio.Task] = set()
 
 
 class SOSService:
@@ -58,13 +63,28 @@ class SOSService:
             'message': payload.get('message'), 'status': 'processing', 'created_at': utcnow(), 'decision_reason': decision['reason'],
         }
         await self.db.sos_events.insert_one(dict(event))
-        opened = await IdentityService(self.db).contract.open_emergency(event_id, user['public_id'])
+        ledger_block = await self._open_on_ledger(event_id, user['public_id'])
         await self.db.communication_attempts.insert_one({
             'attempt_id': new_id('cmp'), 'sos_event_id': event_id, 'channel': event['delivered_via'], 'direction': 'device_to_backend',
             'status': 'delivered', 'mesh_hops': event['mesh_hops'], 'created_at': utcnow()})
         notification = await self.notify(event)
-        event.update({'status': notification['status'], 'communication_summary': notification, 'ledger_block': opened['index']})
+        event.update({'status': notification['status'], 'communication_summary': notification, 'ledger_block': ledger_block})
         return event
+
+    async def _open_on_ledger(self, event_id: str, user_id: str) -> int | None:
+        contract = IdentityService(self.db).contract
+        if settings.sos_ledger_mode != 'deferred':
+            return (await contract.open_emergency(event_id, user_id))['index']
+
+        async def write():
+            try:
+                await contract.open_emergency(event_id, user_id)
+            except Exception:
+                logger.exception('Deferred ledger write failed for %s', event_id)
+        task = asyncio.create_task(write())
+        _ledger_tasks.add(task)
+        task.add_done_callback(_ledger_tasks.discard)
+        return None
 
     async def notify(self, event: dict) -> dict:
         """Backend notification of emergency contacts: webhook first, SMS to contacts as fallback."""

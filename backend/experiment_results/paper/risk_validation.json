@@ -1,0 +1,263 @@
+{
+  "formula": {
+    "score": "weighted mean of AVAILABLE components (weights renormalised when weather/news fail)",
+    "weights": {
+      "historical": 0.25,
+      "weather": 0.4,
+      "news": 0.35
+    },
+    "weather": "wind >=15 m/s +35, >=10 +20; rain(1h) >=10 mm +35, >=2 +15; visibility <1 km +25, <3 km +10; cap 100",
+    "news": "15 x (NewsAPI articles whose title/description contain accident|crime|danger|storm|flood|fire|emergency|warning), cap 100",
+    "historical": "10 x (non-cancelled SOS events + imported incidents in the 0.01 deg geocell), cap 100",
+    "levels": "low < 33.3 <= medium < 66.7 <= high",
+    "threshold": "audio threshold = 0.75 - 0.40 x score / 100"
+  },
+  "severe_weather_replay": {
+    "events_scoring_above_control": "8/10",
+    "rows": [
+      {
+        "event_name": "Cyclone Michaung, Chennai",
+        "lat": 13.08,
+        "lon": 80.27,
+        "event_day": "2023-12-04",
+        "control_day": "2023-11-04",
+        "event": {
+          "weather_score_max": 55.0,
+          "wind_max_ms": 13.93,
+          "rain_max_mm_per_h": 26.1,
+          "rain_day_mm": 254.9
+        },
+        "control": {
+          "weather_score_max": 15.0,
+          "wind_max_ms": 4.02,
+          "rain_max_mm_per_h": 5.4,
+          "rain_day_mm": 33.9
+        }
+      },
+      {
+        "event_name": "Kerala floods, Munnar",
+        "lat": 10.09,
+        "lon": 77.06,
+        "event_day": "2018-08-16",
+        "control_day": "2018-07-17",
+        "event": {
+          "weather_score_max": 35.0,
+          "wind_max_ms": 7.57,
+          "rain_max_mm_per_h": 13.5,
+          "rain_day_mm": 158.4
+        },
+        "control": {
+          "weather_score_max": 15.0,
+          "wind_max_ms": 7.24,
+          "rain_max_mm_per_h": 3.1,
+          "rain_day_mm": 44.8
+        }
+      },
+      {
+        "event_name": "Wayanad landslides, Meppadi",
+        "lat": 11.55,
+        "lon": 76.13,
+        "event_day": "2024-07-30",
+        "control_day": "2024-06-30",
+        "event": {
+          "weather_score_max": 15.0,
+          "wind_max_ms": 3.28,
+          "rain_max_mm_per_h": 5.8,
+          "rain_day_mm": 46.6
+        },
+        "control": {
+          "weather_score_max": 15.0,
+          "wind_max_ms": 2.92,
+          "rain_max_mm_per_h": 5.3,
+          "rain_day_mm": 21.1
+        }
+      },
+      {
+        "event_name": "Himachal floods, Manali",
+        "lat": 32.24,
+        "lon": 77.19,
+        "event_day": "2023-07-09",
+        "control_day": "2023-06-09",
+        "event": {
+          "weather_score_max": 15.0,
+          "wind_max_ms": 2.64,
+          "rain_max_mm_per_h": 7.4,
+          "rain_day_mm": 108.4
+        },
+        "control": {
+          "weather_score_max": 0.0,
+          "wind_max_ms": 2.31,
+          "rain_max_mm_per_h": 0.4,
+          "rain_day_mm": 0.6
+        }
+      },
+      {
+        "event_name": "Uttarakhand floods, Kedarnath",
+        "lat": 30.73,
+        "lon": 79.07,
+        "event_day": "2013-06-16",
+        "control_day": "2013-05-17",
+        "event": {
+          "weather_score_max": 15.0,
+          "wind_max_ms": 1.17,
+          "rain_max_mm_per_h": 7.6,
+          "rain_day_mm": 132.7
+        },
+        "control": {
+          "weather_score_max": 0.0,
+          "wind_max_ms": 1.39,
+          "rain_max_mm_per_h": 0.2,
+          "rain_day_mm": 0.4
+        }
+      },
+      {
+        "event_name": "Mumbai floods",
+        "lat": 19.08,
+        "lon": 72.88,
+        "event_day": "2005-07-26",
+        "control_day": "2005-06-26",
+        "event": {
+          "weather_score_max": 15.0,
+          "wind_max_ms": 7.71,
+          "rain_max_mm_per_h": 5.0,
+          "rain_day_mm": 71.8
+        },
+        "control": {
+          "weather_score_max": 15.0,
+          "wind_max_ms": 7.29,
+          "rain_max_mm_per_h": 3.6,
+          "rain_day_mm": 44.5
+        }
+      },
+      {
+        "event_name": "Cyclone Fani, Puri",
+        "lat": 19.81,
+        "lon": 85.83,
+        "event_day": "2019-05-03",
+        "control_day": "2019-04-03",
+        "event": {
+          "weather_score_max": 70.0,
+          "wind_max_ms": 25.38,
+          "rain_max_mm_per_h": 25.8,
+          "rain_day_mm": 111.2
+        },
+        "control": {
+          "weather_score_max": 0.0,
+          "wind_max_ms": 6.71,
+          "rain_max_mm_per_h": 0,
+          "rain_day_mm": 0
+        }
+      },
+      {
+        "event_name": "Cyclone Amphan, Kolkata",
+        "lat": 22.57,
+        "lon": 88.36,
+        "event_day": "2020-05-20",
+        "control_day": "2020-04-20",
+        "event": {
+          "weather_score_max": 70.0,
+          "wind_max_ms": 19.14,
+          "rain_max_mm_per_h": 25.9,
+          "rain_day_mm": 104.0
+        },
+        "control": {
+          "weather_score_max": 0.0,
+          "wind_max_ms": 5.54,
+          "rain_max_mm_per_h": 0.2,
+          "rain_day_mm": 0.7
+        }
+      },
+      {
+        "event_name": "Cyclone Biparjoy, Jakhau",
+        "lat": 23.22,
+        "lon": 68.72,
+        "event_day": "2023-06-15",
+        "control_day": "2023-05-16",
+        "event": {
+          "weather_score_max": 50.0,
+          "wind_max_ms": 17.51,
+          "rain_max_mm_per_h": 8.8,
+          "rain_day_mm": 56.6
+        },
+        "control": {
+          "weather_score_max": 0.0,
+          "wind_max_ms": 9.19,
+          "rain_max_mm_per_h": 0,
+          "rain_day_mm": 0
+        }
+      },
+      {
+        "event_name": "Cyclone Tauktae, Diu",
+        "lat": 20.71,
+        "lon": 70.98,
+        "event_day": "2021-05-17",
+        "control_day": "2021-04-17",
+        "event": {
+          "weather_score_max": 70.0,
+          "wind_max_ms": 25.5,
+          "rain_max_mm_per_h": 20.6,
+          "rain_day_mm": 162.7
+        },
+        "control": {
+          "weather_score_max": 0.0,
+          "wind_max_ms": 6.33,
+          "rain_max_mm_per_h": 0,
+          "rain_day_mm": 0
+        }
+      }
+    ]
+  },
+  "sensitivity": {
+    "cases": 22,
+    "one_at_a_time": [
+      {
+        "weight": "historical",
+        "delta": -0.1,
+        "level_changes": 4,
+        "max_abs_score_change": 3.89,
+        "spearman": 1.0
+      },
+      {
+        "weight": "historical",
+        "delta": 0.1,
+        "level_changes": 1,
+        "max_abs_score_change": 3.18,
+        "spearman": 1.0
+      },
+      {
+        "weight": "weather",
+        "delta": -0.1,
+        "level_changes": 1,
+        "max_abs_score_change": 4.08,
+        "spearman": 0.992
+      },
+      {
+        "weight": "weather",
+        "delta": 0.1,
+        "level_changes": 4,
+        "max_abs_score_change": 3.34,
+        "spearman": 0.9908
+      },
+      {
+        "weight": "news",
+        "delta": -0.1,
+        "level_changes": 4,
+        "max_abs_score_change": 7.22,
+        "spearman": 0.9816
+      },
+      {
+        "weight": "news",
+        "delta": 0.1,
+        "level_changes": 1,
+        "max_abs_score_change": 5.91,
+        "spearman": 0.992
+      }
+    ],
+    "dirichlet_1000": {
+      "level_change_rate": 0.1212,
+      "spearman_median": 0.9747,
+      "spearman_p5": 0.93
+    }
+  },
+  "limits": "No ground-truth risk labels: this shows the score reacts to documented hazards and is stable to the weight choice, not that it predicts incidents."
+}

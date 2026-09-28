@@ -1,0 +1,382 @@
+{
+  "method": "N distinct tourists (own device + token) POST /sos simultaneously (asyncio.gather) to the real app in-process (single worker), local MongoDB 7, Redis rate limiter; plus N requests from ONE tourist to show the per-tourist limit (10/minute). External weather/news/webhook disabled.",
+  "ledger_verify_after_burst": {
+    "valid": true,
+    "blocks": 1021,
+    "head_hash": "b7f9b6461892447220b7c68a5b405b66a46811fe2c82ae41f23a8ca07251ce09"
+  },
+  "rows": [
+    {
+      "scenario": "distinct_tourists",
+      "ledger_mode": "inline",
+      "n": 50,
+      "repeat": 0,
+      "status_codes": {
+        "200": 50
+      },
+      "accepted": 50,
+      "wall_ms": 1983.4,
+      "latency_ms_mean": 1490.3,
+      "latency_ms_p50": 1465.7,
+      "latency_ms_p95": 1734.9,
+      "latency_ms_max": 1814.5
+    },
+    {
+      "scenario": "single_tourist_flood",
+      "ledger_mode": "inline",
+      "n": 50,
+      "repeat": 0,
+      "status_codes": {
+        "200": 10,
+        "429": 40
+      },
+      "accepted": 10,
+      "wall_ms": 1133.1,
+      "latency_ms_mean": 1032.2,
+      "latency_ms_p50": 1055.8,
+      "latency_ms_p95": 1125.4,
+      "latency_ms_max": 1125.4
+    },
+    {
+      "scenario": "distinct_tourists",
+      "ledger_mode": "inline",
+      "n": 50,
+      "repeat": 1,
+      "status_codes": {
+        "200": 50
+      },
+      "accepted": 50,
+      "wall_ms": 1813.7,
+      "latency_ms_mean": 1322.2,
+      "latency_ms_p50": 1328.8,
+      "latency_ms_p95": 1551.0,
+      "latency_ms_max": 1599.3
+    },
+    {
+      "scenario": "single_tourist_flood",
+      "ledger_mode": "inline",
+      "n": 50,
+      "repeat": 1,
+      "status_codes": {
+        "200": 10,
+        "429": 40
+      },
+      "accepted": 10,
+      "wall_ms": 932.8,
+      "latency_ms_mean": 842.4,
+      "latency_ms_p50": 852.7,
+      "latency_ms_p95": 923.1,
+      "latency_ms_max": 923.1
+    },
+    {
+      "scenario": "distinct_tourists",
+      "ledger_mode": "inline",
+      "n": 50,
+      "repeat": 2,
+      "status_codes": {
+        "200": 50
+      },
+      "accepted": 50,
+      "wall_ms": 1792.2,
+      "latency_ms_mean": 1326.0,
+      "latency_ms_p50": 1345.8,
+      "latency_ms_p95": 1496.6,
+      "latency_ms_max": 1574.2
+    },
+    {
+      "scenario": "single_tourist_flood",
+      "ledger_mode": "inline",
+      "n": 50,
+      "repeat": 2,
+      "status_codes": {
+        "200": 10,
+        "429": 40
+      },
+      "accepted": 10,
+      "wall_ms": 1224.5,
+      "latency_ms_mean": 1112.4,
+      "latency_ms_p50": 1104.2,
+      "latency_ms_p95": 1218.3,
+      "latency_ms_max": 1218.3
+    },
+    {
+      "scenario": "distinct_tourists",
+      "ledger_mode": "inline",
+      "n": 100,
+      "repeat": 0,
+      "status_codes": {
+        "200": 100
+      },
+      "accepted": 100,
+      "wall_ms": 3664.0,
+      "latency_ms_mean": 2682.0,
+      "latency_ms_p50": 2698.8,
+      "latency_ms_p95": 3047.8,
+      "latency_ms_max": 3097.7
+    },
+    {
+      "scenario": "single_tourist_flood",
+      "ledger_mode": "inline",
+      "n": 100,
+      "repeat": 0,
+      "status_codes": {
+        "200": 10,
+        "429": 90
+      },
+      "accepted": 10,
+      "wall_ms": 1858.9,
+      "latency_ms_mean": 1580.7,
+      "latency_ms_p50": 1564.6,
+      "latency_ms_p95": 1778.0,
+      "latency_ms_max": 1778.0
+    },
+    {
+      "scenario": "distinct_tourists",
+      "ledger_mode": "inline",
+      "n": 100,
+      "repeat": 1,
+      "status_codes": {
+        "200": 100
+      },
+      "accepted": 100,
+      "wall_ms": 2950.1,
+      "latency_ms_mean": 2175.1,
+      "latency_ms_p50": 2184.6,
+      "latency_ms_p95": 2409.9,
+      "latency_ms_max": 2500.7
+    },
+    {
+      "scenario": "single_tourist_flood",
+      "ledger_mode": "inline",
+      "n": 100,
+      "repeat": 1,
+      "status_codes": {
+        "200": 10,
+        "429": 90
+      },
+      "accepted": 10,
+      "wall_ms": 1396.8,
+      "latency_ms_mean": 1165.5,
+      "latency_ms_p50": 1171.8,
+      "latency_ms_p95": 1325.7,
+      "latency_ms_max": 1325.7
+    },
+    {
+      "scenario": "distinct_tourists",
+      "ledger_mode": "inline",
+      "n": 100,
+      "repeat": 2,
+      "status_codes": {
+        "200": 100
+      },
+      "accepted": 100,
+      "wall_ms": 3329.9,
+      "latency_ms_mean": 2397.4,
+      "latency_ms_p50": 2404.0,
+      "latency_ms_p95": 2762.0,
+      "latency_ms_max": 2821.1
+    },
+    {
+      "scenario": "single_tourist_flood",
+      "ledger_mode": "inline",
+      "n": 100,
+      "repeat": 2,
+      "status_codes": {
+        "200": 10,
+        "429": 90
+      },
+      "accepted": 10,
+      "wall_ms": 2109.2,
+      "latency_ms_mean": 1706.4,
+      "latency_ms_p50": 1680.9,
+      "latency_ms_p95": 1971.3,
+      "latency_ms_max": 1971.3
+    },
+    {
+      "scenario": "distinct_tourists",
+      "ledger_mode": "deferred",
+      "n": 50,
+      "repeat": 0,
+      "status_codes": {
+        "200": 50
+      },
+      "accepted": 50,
+      "wall_ms": 1785.6,
+      "latency_ms_mean": 1398.0,
+      "latency_ms_p50": 1409.2,
+      "latency_ms_p95": 1564.2,
+      "latency_ms_max": 1673.2
+    },
+    {
+      "scenario": "single_tourist_flood",
+      "ledger_mode": "deferred",
+      "n": 50,
+      "repeat": 0,
+      "status_codes": {
+        "200": 10,
+        "429": 40
+      },
+      "accepted": 10,
+      "wall_ms": 998.9,
+      "latency_ms_mean": 803.4,
+      "latency_ms_p50": 798.9,
+      "latency_ms_p95": 958.2,
+      "latency_ms_max": 958.2
+    },
+    {
+      "scenario": "distinct_tourists",
+      "ledger_mode": "deferred",
+      "n": 50,
+      "repeat": 1,
+      "status_codes": {
+        "200": 50
+      },
+      "accepted": 50,
+      "wall_ms": 1545.0,
+      "latency_ms_mean": 1123.6,
+      "latency_ms_p50": 1155.9,
+      "latency_ms_p95": 1294.9,
+      "latency_ms_max": 1319.6
+    },
+    {
+      "scenario": "single_tourist_flood",
+      "ledger_mode": "deferred",
+      "n": 50,
+      "repeat": 1,
+      "status_codes": {
+        "200": 10,
+        "429": 40
+      },
+      "accepted": 10,
+      "wall_ms": 1363.3,
+      "latency_ms_mean": 1129.7,
+      "latency_ms_p50": 1130.8,
+      "latency_ms_p95": 1279.5,
+      "latency_ms_max": 1279.5
+    },
+    {
+      "scenario": "distinct_tourists",
+      "ledger_mode": "deferred",
+      "n": 50,
+      "repeat": 2,
+      "status_codes": {
+        "200": 50
+      },
+      "accepted": 50,
+      "wall_ms": 1512.5,
+      "latency_ms_mean": 1205.2,
+      "latency_ms_p50": 1198.2,
+      "latency_ms_p95": 1288.7,
+      "latency_ms_max": 1313.2
+    },
+    {
+      "scenario": "single_tourist_flood",
+      "ledger_mode": "deferred",
+      "n": 50,
+      "repeat": 2,
+      "status_codes": {
+        "200": 10,
+        "429": 40
+      },
+      "accepted": 10,
+      "wall_ms": 954.7,
+      "latency_ms_mean": 730.3,
+      "latency_ms_p50": 724.2,
+      "latency_ms_p95": 783.5,
+      "latency_ms_max": 783.5
+    },
+    {
+      "scenario": "distinct_tourists",
+      "ledger_mode": "deferred",
+      "n": 100,
+      "repeat": 0,
+      "status_codes": {
+        "200": 100
+      },
+      "accepted": 100,
+      "wall_ms": 2784.6,
+      "latency_ms_mean": 1963.7,
+      "latency_ms_p50": 2009.3,
+      "latency_ms_p95": 2323.4,
+      "latency_ms_max": 2462.0
+    },
+    {
+      "scenario": "single_tourist_flood",
+      "ledger_mode": "deferred",
+      "n": 100,
+      "repeat": 0,
+      "status_codes": {
+        "200": 10,
+        "429": 90
+      },
+      "accepted": 10,
+      "wall_ms": 1863.0,
+      "latency_ms_mean": 1467.8,
+      "latency_ms_p50": 1451.4,
+      "latency_ms_p95": 1615.3,
+      "latency_ms_max": 1615.3
+    },
+    {
+      "scenario": "distinct_tourists",
+      "ledger_mode": "deferred",
+      "n": 100,
+      "repeat": 1,
+      "status_codes": {
+        "200": 100
+      },
+      "accepted": 100,
+      "wall_ms": 2829.4,
+      "latency_ms_mean": 1979.3,
+      "latency_ms_p50": 1964.4,
+      "latency_ms_p95": 2343.5,
+      "latency_ms_max": 2464.4
+    },
+    {
+      "scenario": "single_tourist_flood",
+      "ledger_mode": "deferred",
+      "n": 100,
+      "repeat": 1,
+      "status_codes": {
+        "200": 10,
+        "429": 90
+      },
+      "accepted": 10,
+      "wall_ms": 2097.9,
+      "latency_ms_mean": 1664.6,
+      "latency_ms_p50": 1652.5,
+      "latency_ms_p95": 1873.9,
+      "latency_ms_max": 1873.9
+    },
+    {
+      "scenario": "distinct_tourists",
+      "ledger_mode": "deferred",
+      "n": 100,
+      "repeat": 2,
+      "status_codes": {
+        "200": 100
+      },
+      "accepted": 100,
+      "wall_ms": 2886.5,
+      "latency_ms_mean": 2020.5,
+      "latency_ms_p50": 2069.7,
+      "latency_ms_p95": 2457.6,
+      "latency_ms_max": 2589.8
+    },
+    {
+      "scenario": "single_tourist_flood",
+      "ledger_mode": "deferred",
+      "n": 100,
+      "repeat": 2,
+      "status_codes": {
+        "200": 10,
+        "429": 90
+      },
+      "accepted": 10,
+      "wall_ms": 2118.4,
+      "latency_ms_mean": 1652.2,
+      "latency_ms_p50": 1641.3,
+      "latency_ms_p95": 1857.6,
+      "latency_ms_max": 1857.6
+    }
+  ]
+}
