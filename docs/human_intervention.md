@@ -316,7 +316,7 @@ The burst test suggests (b) saves roughly 10–20 % at load. On a single request
    flutter build apk --release        # build/app/outputs/flutter-apk/app-release.apk
    adb install -r build/app/outputs/flutter-apk/app-release.apk
    ```
-   The API URL comes from `lib/core/config/api_config.dart`; phones must reach your backend (public URL or same Wi-Fi).
+   A ready-built APK is at `dist/EdgeGuard-release.apk`. Set the backend address on each phone at login → **Server** → Test → Save; phones must reach your backend (public URL or same Wi-Fi). See `mobile_installation.md` §1.
 2. On every phone: sign in, start monitoring once while online. This registers the device and provisions the mesh key and SMS gateway number. Then set **Settings → Apps → Edge Guard → Battery → Unrestricted**, otherwise Android kills the logger.
 3. **Clock offset** (for end-to-end times across phone and server): enable automatic network time. Before and after each session, open time.is in the phone browser, note the offset it shows, and pass it as `--offset-ms "MODEL=+offset"` to `join_field_log.py`.
 4. After each session: Field tools → **Upload**, or **Copy JSON** and save to a file (it is your backup).

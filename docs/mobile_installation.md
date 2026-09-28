@@ -11,41 +11,37 @@ The detailed experiment protocols are in [human_intervention.md](human_intervent
 
 ---
 
-## 1. Before you install: point the app at your backend
+## 1. Install the app and point it at your backend
 
-The app reads the backend URL at **build time**. The APK already in `mobile/build/app/outputs/flutter-apk/` was built with the emulator default (`http://10.0.2.2:8000/api/v1`) and **will not reach your PC from a real phone**. Rebuild it with the right URL.
+**APK:** `dist/EdgeGuard-release.apk`. One file works on all 5 phones.
 
-**Option A: same Wi-Fi only** (quick checks at home or in the lab):
-
-```powershell
-ipconfig        # find your PC's Wi-Fi IPv4 address, e.g. 192.168.1.23 (not the 192.168.56.x VirtualBox one)
-cd mobile
-flutter build apk --release --dart-define=API_BASE_URL=http://192.168.1.23:8000/api/v1
-```
-
-Allow port 8000 through Windows Firewall (Private network) when Windows asks.
-
-**Option B: public HTTPS URL** (needed for 4G, the SMS webhook and every outdoor test):
-
-```powershell
-winget install Cloudflare.cloudflared
-cloudflared tunnel --url http://localhost:8000      # prints https://<random>.trycloudflare.com
-cd mobile
-flutter build apk --release --dart-define=API_BASE_URL=https://<random>.trycloudflare.com/api/v1
-```
-
-A quick tunnel's URL changes every time it restarts, and then you must rebuild the APK. For multi-day field work, create a named Cloudflare tunnel (free account) or deploy the backend so the URL stays fixed.
-
-Check it from a phone browser: `https://<url>/api/v1/health/live` should answer.
-
-**Install on each phone** (USB debugging on: Settings → About → tap Build number 7 times → Developer options → USB debugging):
+**Install** (USB debugging on: Settings → About → tap Build number 7 times → Developer options → USB debugging):
 
 ```powershell
 adb devices                                            # lists all connected phones
-adb -s <serial> install -r build\app\outputs\flutter-apk\app-release.apk
+adb -s <serial> install -r dist\EdgeGuard-release.apk
 ```
 
 You can also copy the APK to the phone and open it ("Install unknown apps" must be allowed for the file manager).
+
+**Set the server on each phone:** on the login screen tap **Server: …** → enter the backend address → **Test** (must say "Connected") → **Save**. The app remembers it; change it the same way whenever the address changes. There is no need to rebuild.
+
+Which address to use:
+
+- **Same Wi-Fi as the PC** (quick checks): the PC's Wi-Fi IPv4 from `ipconfig` plus the port, e.g. `192.168.1.23:8000`. Ignore `192.168.56.x` (VirtualBox) and `172.22.x` (WSL). Allow port 8000 through Windows Firewall (Private network) when asked.
+- **Public HTTPS URL** (needed for 4G, the SMS webhook and every outdoor test):
+  ```powershell
+  winget install Cloudflare.cloudflared
+  cloudflared tunnel --url http://localhost:8000      # prints https://<random>.trycloudflare.com
+  ```
+  Enter `https://<random>.trycloudflare.com`; the app adds `/api/v1` itself. A quick tunnel gets a new URL each time it restarts: update the Server field on each phone, and the Twilio webhook. For multi-day field work, use a named Cloudflare tunnel (free account) or deploy the backend so the URL stays fixed.
+
+To bake a default address into a new build instead:
+
+```powershell
+cd mobile
+flutter build apk --release --dart-define=API_BASE_URL=https://<url>/api/v1
+```
 
 ---
 
@@ -181,7 +177,7 @@ docker exec trytouristapp-backend-1 python scripts/join_field_log.py --from-db -
 
 | Symptom | Cause / fix |
 |---|---|
-| Login fails / network error | Wrong `API_BASE_URL` in the build (rebuild, §1), PC firewall, or the tunnel URL changed |
+| Login fails / network error | Wrong server address: login screen → Server → Test. Also check the PC firewall, and whether the tunnel URL changed |
 | "Too many requests" at login | 5 logins per minute per network address: wait 1 minute, log phones in one at a time |
 | "Start monitoring once while online to provision this device" | Device not registered yet: go online, start monitoring once |
 | SMS tier never used / "server not reached" | `TWILIO_FROM_NUMBER` empty (no gateway number was sent to the phone; set it and restart monitoring online), SMS permission denied, no SIM service, or the international SMS to Twilio blocked (see human_intervention.md A8) |

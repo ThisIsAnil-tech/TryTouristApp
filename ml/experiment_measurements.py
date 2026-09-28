@@ -118,7 +118,7 @@ def main():
             print(f'{clip_idx}/{len(clips)} clips', flush=True)
 
     host = {'machine': platform.processor() or platform.machine(), 'os': platform.platform(), 'cpu_count': os.cpu_count()}
-    write('exp01', exp1, 'Held-out test windows (per-file split, seed 7) classified by the shipped TFLite model; '
+    write('exp01', exp1, 'Held-out test windows (split grouped by source recording, seed 7) classified by the shipped TFLite model; '
           'baseline_y_pred = previously bundled model on librosa 22.05 kHz log-mel of the same window.')
     write('exp04', exp4, 'Per test clip, model window confidences through the device 2-of-3 rule with the adaptive threshold '
           'at risk 0/50/100; rule_engine_trigger = any single window >= fixed 0.65.')

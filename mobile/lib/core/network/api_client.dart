@@ -12,6 +12,7 @@ class ApiClient {
   ApiClient(this.storage) {
     dio.interceptors.add(InterceptorsWrapper(
       onRequest: (o, h) async {
+        o.baseUrl = ApiConfig.baseUrl; // follows a server change made on the login screen
         final t = await storage.read(key: 'access_token');
         if (t != null) o.headers['Authorization'] = 'Bearer $t';
         h.next(o);

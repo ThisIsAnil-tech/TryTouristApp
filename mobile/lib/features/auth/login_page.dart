@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/config/api_config.dart';
 import 'auth_service.dart';
 
 class LoginPage extends StatefulWidget {
@@ -58,6 +59,53 @@ class _LoginPageState extends State<LoginPage> {
       _ =>
         'Request failed before the server responded. Check your internet connection and try again.',
     };
+  }
+
+  Future<void> editServer() async {
+    final controller = TextEditingController(text: ApiConfig.baseUrl);
+    String? status;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialog) => AlertDialog(
+          title: const Text('Server'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            TextField(
+              controller: controller,
+              autocorrect: false,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(labelText: 'Backend URL', hintText: 'https://xyz.trycloudflare.com or 192.168.1.23:8000'),
+            ),
+            if (status != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(status!)),
+          ]),
+          actions: [
+            TextButton(
+              onPressed: () async {
+                final url = ApiConfig.normalize(controller.text);
+                setDialog(() => status = 'Testing $url ...');
+                try {
+                  await Dio(BaseOptions(connectTimeout: const Duration(seconds: 6), receiveTimeout: const Duration(seconds: 6))).get('$url/health/live');
+                  setDialog(() => status = 'Connected');
+                } catch (e) {
+                  setDialog(() => status = 'Not reachable: ${e is DioException ? e.type.name : e}');
+                }
+              },
+              child: const Text('Test'),
+            ),
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                await ApiConfig.save(controller.text);
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (mounted) setState(() {});
   }
 
   Future<void> submit() async {
@@ -129,6 +177,12 @@ class _LoginPageState extends State<LoginPage> {
                         onPressed: loading ? null : submit,
                         child: Text(loading ? 'Signing in...' : 'Sign in'),
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: loading ? null : editServer,
+                      icon: const Icon(Icons.dns_outlined, size: 18),
+                      label: Text('Server: ${ApiConfig.baseUrl}', overflow: TextOverflow.ellipsis),
                     ),
                   ],
                 ),
