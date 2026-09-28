@@ -28,6 +28,8 @@ dependencies:
   google_fonts: ^8.2.1
   flutter_animate: ^4.5.2
   flutter_svg: ^2.3.0
+  nearby_connections: ^4.3.0
+  flutter_foreground_task: ^11.0.3
 
 dev_dependencies:
   flutter_test:

@@ -9,7 +9,7 @@ class DatabaseState:
 state = DatabaseState()
 
 async def connect_to_databases(mongodb_uri: str, db_name: str, redis_url: str) -> None:
-    state.mongo_client = AsyncIOMotorClient(mongodb_uri, serverSelectionTimeoutMS=5000)
+    state.mongo_client = AsyncIOMotorClient(mongodb_uri, serverSelectionTimeoutMS=5000, tz_aware=True)
     await state.mongo_client.admin.command('ping')
     state.db = state.mongo_client[db_name]
     state.redis = Redis.from_url(redis_url, decode_responses=True)
@@ -50,8 +50,20 @@ async def ensure_indexes() -> None:
         unique=True,
         partialFilterExpression={'event_id_public': {'$type': 'string'}},
     )
+    await state.db.sos_events.create_index(
+        [('user_id', 1), ('client_event_id', 1)],
+        unique=True,
+        name='client_event_unique',
+        partialFilterExpression={'client_event_id': {'$type': 'string'}},
+    )
     await state.db.communication_attempts.create_index([('sos_event_id', 1), ('created_at', -1)])
     await state.db.mesh_messages.create_index('message_id', unique=True)
     await state.db.experiment_runs.create_index([('experiment_no', 1), ('started_at', -1)])
     await state.db.experiment_records.create_index([('experiment_no', 1), ('run_id', 1)])
     await state.db.audit_logs.create_index([('created_at', -1)])
+    await state.db.ledger_blocks.create_index('index', unique=True)
+    await state.db.ledger_blocks.create_index([('tx.type', 1), ('tx.data.event_id', 1)])
+    await state.db.ledger_blocks.create_index([('tx.type', 1), ('tx.data.user_id', 1)])
+    await state.db.ledger_blocks.create_index([('tx.type', 1), ('tx.data.grant_id', 1)])
+    await state.db.identity_vault.create_index('user_id', unique=True)
+    await state.db.mesh_messages.create_index([('origin_device_id_hash', 1), ('received_at', -1)])

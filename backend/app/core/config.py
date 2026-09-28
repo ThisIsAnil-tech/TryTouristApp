@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     twilio_validate_signature: bool = False
     alert_webhook_url: str = ''
     mesh_gateway_shared_secret: str
+    # Blockchain identity layer. Base64 32-byte keys; development derives them from JWT_SECRET_KEY when unset.
+    identity_master_key: str = ''
+    ledger_signing_key: str = ''
+    emergency_access_ttl_minutes: int = 60
+    # Background refresh of the Risk Score Database for zones with recent activity.
+    risk_refresh_enabled: bool = True
+    risk_refresh_interval_seconds: int = 900
     login_rate_limit: str = '5/minute'
     signup_rate_limit: str = '3/minute'
     sos_rate_limit: str = '10/minute'

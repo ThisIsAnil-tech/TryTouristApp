@@ -45,7 +45,7 @@ This system solves all three by combining:
                          │  SOS Pipeline • Mesh    │
                          └────────────┬────────────┘
                                       │
-          Internet ───────────────── SMS ───────────────── Mesh Relay
+                    Internet ─────────┼───────── SMS ─────────── Mesh Relay
                                       │
                          ┌────────────▼─────────────┐
                          │     FastAPI Backend      │
@@ -54,13 +54,13 @@ This system solves all three by combining:
                          │  Zones • Risk Engine     │
                          └──┬──────────┬──────────┬─┘
                             │          │          │
-                     ┌──────▼───┐ ┌────▼────┐     │
-                     │ MongoDB  │ │  Redis  │     │
-                     │ (all app │ │ (rate-  │     │
-                     │  data)   │ │  limit) │     │
-                     └──────────┘ └─────────┘     │
-                            │                     │
-                         ┌──▼─────────────────────▼─┐
+                     ┌──────▼───┐ ┌────▼────┐
+                     │ MongoDB  │ │  Redis  │
+                     │ (all app │ │ (rate-  │
+                     │  data)   │ │  limit) │
+                     └──────────┘ └─────────┘
+                            │
+                         ┌──▼───────────────────────┐
                          │   React Admin Dashboard  │
                          │                          │
                          │  Live SOS • Analytics    │
@@ -126,11 +126,14 @@ docker-compose exec backend python -m scripts.seed_admin
 
 | Module | Description |
 |---|---|
-| **Audio Distress Classifier** | TensorFlow Lite model detecting screams and glass-break sounds entirely on-device |
-| **GPS Anomaly Detector** | Haversine-based stillness detection with counter debouncing, adaptive to zone risk |
-| **Multi-Tier SOS Pipeline** | Internet → SMS → Mesh, automatic fallback with no manual switching |
-| **Emergency Identity Access** | Role-checked access during a verified active SOS, with access audit logs |
-| **Dynamic Risk Engine** | Weather + news-driven scoring, recalculated every 15 minutes per zone |
+| **Audio Distress Classifier** | MobileNetV2 TFLite model on 64-band log-mel input, classifying background / glass break / screaming on-device every second (`ml/` trains it) |
+| **GPS Behavioural Analysis** | On-device abnormal-stoppage detection (works offline); stoppage window shortens in high-risk zones |
+| **SOS Decision Pipeline** | Audio or GPS triggers independently; risk-adapted threshold, 2-of-3 window confirmation, 15 s cancel countdown |
+| **Multi-Tier Communication** | Internet → phone-sent SMS → Nearby Connections mesh with A* relay selection and a persistent retry store |
+| **Blockchain Emergency Identity** | AES-GCM encrypted vault, identity hash on a signed hash-chained ledger, smart contract releases the key only during an active emergency to verified responders, auto-revoke + re-key on closure |
+| **Dynamic Risk Engine** | Weather + news + incident history per zone, refreshed every 15 minutes, synced to the phone's local risk cache |
+
+See [docs/patent-implementation.md](docs/patent-implementation.md) for the claim-by-claim mapping and verification.
 
 ---
 

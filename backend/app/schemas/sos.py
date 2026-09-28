@@ -10,6 +10,12 @@ class SOSCreate(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
     message: str | None = Field(default=None, max_length=1000)
+    # Generated on the phone so the same emergency retried over internet, SMS or mesh is recorded once.
+    client_event_id: str | None = Field(default=None, pattern='^[A-Za-z0-9-]{8,64}$')
+    delivered_via: str = Field(default='internet', pattern='^(internet|sms|mesh)$')
+    mesh_hops: int | None = Field(default=None, ge=0, le=32)
+    detected_label: str | None = Field(default=None, max_length=40)
+    local_risk_score: float | None = Field(default=None, ge=0, le=100)
 
 class SOSResponse(BaseModel):
     event_id_public: str

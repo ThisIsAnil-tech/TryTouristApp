@@ -1,0 +1,30 @@
+import 'package:flutter/services.dart';
+
+/// Android telephony bridge (MainActivity.kt): cellular availability and
+/// direct SMS sending with delivery-to-network confirmation.
+class TelephonyChannel {
+  static const _channel = MethodChannel('edgeguard/telephony');
+
+  /// True when a SIM is ready and registered on a mobile network.
+  static Future<bool> hasCellularService() async {
+    try {
+      return await _channel.invokeMethod<bool>('hasCellularService') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// Sends [body] (split into parts if needed). Returns true once the radio
+  /// reports every part as sent; false on failure or timeout.
+  static Future<bool> sendSms(String to, String body) async {
+    try {
+      return await _channel.invokeMethod<bool>('sendSms', {'to': to, 'body': body}) ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+}

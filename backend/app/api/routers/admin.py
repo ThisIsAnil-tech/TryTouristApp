@@ -11,8 +11,10 @@ async def dashboard(_: dict = Depends(require_admin), db=Depends(get_db)):
         'devices': await db.devices.count_documents({}),
         'active_devices': await db.devices.count_documents({'is_active': True}),
         'sos_total': await db.sos_events.count_documents({}),
-        'sos_active': await db.sos_events.count_documents({'status': {'$in': ['processing','partial']}}),
+        'sos_active': await db.sos_events.count_documents({'status': {'$in': ['processing','delivered','partial']}}),
         'mesh_messages': await db.mesh_messages.count_documents({}),
+        'ledger_blocks': await db.ledger_blocks.count_documents({}),
+        'identities': await db.identity_vault.count_documents({}),
         'experiment_records': await db.experiment_records.count_documents({}),
     }
     communication = {}

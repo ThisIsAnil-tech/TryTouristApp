@@ -6,6 +6,8 @@ import '../features/home/home_page.dart';
 import '../features/emergency/sos_page.dart';
 import '../features/history/history_page.dart';
 import '../features/settings/settings_page.dart';
+import '../features/experiments/experiments_page.dart';
+import '../features/profile/emergency_profile_page.dart';
 
 class EdgeGuardApp extends StatelessWidget {
   const EdgeGuardApp({super.key});
@@ -16,5 +18,7 @@ class EdgeGuardApp extends StatelessWidget {
     GoRoute(path:'/sos',builder:(_,__)=>const SosPage()),
     GoRoute(path:'/history',builder:(_,__)=>const HistoryPage()),
     GoRoute(path:'/settings',builder:(_,__)=>const SettingsPage()),
+    GoRoute(path:'/experiments',builder:(_,__)=>const ExperimentsPage()),
+    GoRoute(path:'/profile',builder:(_,__)=>const EmergencyProfilePage()),
   ]));
 }
