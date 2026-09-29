@@ -3,6 +3,8 @@ and writes experiment_results/results.json. Run inside the backend container:
 
     docker exec trytouristapp-backend-1 python -m scripts.run_experiments collect
     docker exec trytouristapp-backend-1 python -m scripts.run_experiments figures   # after plotting
+    # re-run only the analysis on already stored records (e.g. after a dropped Atlas connection):
+    docker exec -e EG_DATASET_VERSION=eg-exp-20260928 trytouristapp-backend-1 python -m scripts.run_experiments analyze
 
 Sources:
   * experiment_results/measurements/*.json written by ml/experiment_measurements.py
@@ -13,6 +15,7 @@ Sources:
 """
 import asyncio
 import json
+import os
 import statistics
 import sys
 import time
@@ -23,6 +26,7 @@ from pathlib import Path
 import httpx
 from bson import Binary
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo.errors import PyMongoError
 
 from app.core.config import settings
 from app.core.security import create_access_token, hash_password
@@ -32,7 +36,8 @@ from experiments.runner import TITLES, run_experiment
 BASE = 'http://localhost:8000' + settings.api_prefix
 RESULTS = Path('/app/experiment_results')
 MEAS = RESULTS / 'measurements'
-DATASET_VERSION = 'eg-exp-' + datetime.now(timezone.utc).strftime('%Y%m%d')
+# UTC date; override with EG_DATASET_VERSION to analyse an earlier collection.
+DATASET_VERSION = os.environ.get('EG_DATASET_VERSION') or 'eg-exp-' + datetime.now(timezone.utc).strftime('%Y%m%d')
 HARNESS = 'experiment-harness'
 EXPERIMENT_EMAIL = 'experiment-harness@edgeguard.app'  # must pass EmailStr validation
 ZONE = (-45.0, -140.0)  # open ocean: keeps experiment SOS events out of real zones' incident history
@@ -248,13 +253,36 @@ async def collect():
         await store(8, await exp8_auth(http, headers))
         await store(12, await exp12_e2e(http, headers, device))
         await store(14, await exp14_scalability(http, headers))
+    await analyze()
+
+
+async def with_retry(label, fn, tries=5):
+    """Atlas over a flaky link drops long reads; retry instead of losing the whole run."""
+    for attempt in range(1, tries + 1):
+        try:
+            return await fn()
+        except PyMongoError as exc:
+            if attempt == tries:
+                raise
+            print(f'  {label}: database error ({type(exc).__name__}), retry {attempt}/{tries - 1} in {5 * attempt} s', flush=True)
+            await asyncio.sleep(5 * attempt)
+
+
+async def analyze():
+    """Runs the 15 experiment runners on stored records and writes results.json."""
     for no in PHONE_ONLY:
         sources[no] = {'source': 'phone telemetry', 'method': 'Uses only records uploaded by real phones/users (all dataset versions). No data generated.'}
+    for no in range(1, 15):  # analyse-only runs: method text from the measurement files written by collect
+        path = MEAS / f'exp{no:02d}.json'
+        if no not in sources and path.exists():
+            data = json.loads(path.read_text())
+            sources[no] = {'source': data.get('source', 'measured'), 'method': data.get('method', '')}
 
-    print('running experiment runners')
+    print(f'running experiment runners on dataset {DATASET_VERSION}', flush=True)
     results = []
     for no in list(range(1, 15)) + [15]:
-        run = await run_experiment(DB, no, model_version=MODEL_VERSION, dataset_version=None if no in PHONE_ONLY or no == 15 else DATASET_VERSION)
+        run = await with_retry(f'exp {no}', lambda: run_experiment(DB, no, model_version=MODEL_VERSION,
+                                                                  dataset_version=None if no in PHONE_ONLY or no == 15 else DATASET_VERSION))
         query = {'experiment_no': no} if no in PHONE_ONLY else {'experiment_no': no, 'dataset_version': DATASET_VERSION}
         meta = sources.get(no, {'source': 'aggregate', 'method': 'Aggregates the latest completed runs of experiments 1-14.'})
         await DB.experiment_runs.update_one({'run_id': run['run_id']}, {'$set': {'data_source': meta['source'], 'method': meta['method']}})
@@ -262,14 +290,15 @@ async def collect():
                         'summary_metrics': run.get('summary_metrics', {}), 'baseline_metrics': run.get('baseline_metrics', {}),
                         'notes': run.get('notes'), 'data_source': meta['source'], 'method': meta['method'],
                         'record_count': await DB.experiment_records.count_documents(query)})
-        print(f'  exp {no:2d} {run["status"]:9s} {run.get("summary_metrics", {})}')
+        print(f'  exp {no:2d} {run["status"]:9s} {run.get("summary_metrics", {})}', flush=True)
     out = {'generated_at': datetime.now(timezone.utc).isoformat(), 'dataset_version': DATASET_VERSION, 'model_version': MODEL_VERSION,
            'mongodb_database': settings.mongodb_db_name, 'experiments': results}
     (RESULTS / 'results.json').write_text(json.dumps(out, indent=2, default=str), encoding='utf-8')
     # Raw live measurements too, so plots can be drawn from the same rows stored in MongoDB.
     for no in (3, 5, 6, 8, 12, 14):
         rows = [r['payload'] async for r in DB.experiment_records.find({'experiment_no': no, 'dataset_version': DATASET_VERSION}, {'payload': 1})]
-        (MEAS / f'exp{no:02d}.json').write_text(json.dumps({**sources[no], 'rows': rows}, default=str), encoding='utf-8')
+        if rows:
+            (MEAS / f'exp{no:02d}.json').write_text(json.dumps({**sources[no], 'rows': rows}, default=str), encoding='utf-8')
     print('wrote', RESULTS / 'results.json')
 
 
@@ -292,5 +321,6 @@ async def figures():
 if __name__ == '__main__':
     DB = AsyncIOMotorClient(settings.mongodb_uri, tz_aware=True)[settings.mongodb_db_name]
     card = Path('/app/experiment_results/model_card.json')
-    MODEL_VERSION = 'distress-mnv2-' + (json.loads(card.read_text())['trained_at'][:10] if card.exists() else 'unknown')
-    asyncio.run({'collect': collect, 'figures': figures}[sys.argv[1] if len(sys.argv) > 1 else 'collect']())
+    info = json.loads(card.read_text()) if card.exists() else {}
+    MODEL_VERSION = 'distress-mnv2-' + info.get('trained_at', 'unknown')[:10] + ('-grouped' if 'grouped' in info.get('dataset', {}).get('split', '') else '')
+    asyncio.run({'collect': collect, 'analyze': analyze, 'figures': figures}[sys.argv[1] if len(sys.argv) > 1 else 'collect']())

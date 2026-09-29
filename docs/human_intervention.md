@@ -238,8 +238,8 @@ My recommendation is to describe it in the paper as a **"tamper-evident audit lo
 # .env
 SOS_LEDGER_MODE=deferred
 docker compose up -d backend          # restart so the setting is read
-docker exec trytouristapp-backend-1 python scripts/run_experiments.py collect
-docker exec trytouristapp-backend-1 python scripts/run_experiments.py figures
+docker exec trytouristapp-backend-1 python -m scripts.run_experiments collect
+docker exec trytouristapp-backend-1 python -m scripts.run_experiments figures
 # (python ml/plot_experiments.py regenerates the PNGs if you use them)
 ```
 
@@ -449,7 +449,11 @@ Keep the app monitoring during the walk. The field log records every prompt, so 
 
 ### A8 · Real SMS test
 
-⚠️ **Check first:** SMS packets go to the backend **SMS gateway number**, the Twilio number in `.env`. Twilio does not sell Indian numbers. From an Indian SIM this is an international SMS: it costs money, may be blocked for DND-registered SIMs, and carriers may drop it. If that fails, use an Android phone running an SMS-to-webhook forwarder as the gateway and record which you used.
+**Gateway:** Twilio's trial blocks the inbound webhook and has no Indian numbers. So the SMS tier uses **one of your phones as the SMS gateway**:
+- Set `SMS_GATEWAY_NUMBER` in `.env` to that phone's number.
+- On that phone: Field tools → SMS gateway → on.
+
+The flow: the tourist phone sends a normal domestic SMS to the gateway phone; the gateway phone posts it to `/webhooks/sms-gateway`; the server records the emergency with `delivered_via = sms`. The gateway also logs when each SMS arrived (`sms_gateway_rx`). In the paper, describe it as "an Android SMS gateway node". This is also how a real deployment would work in India (a GSM modem or phone at the control room).
 
 1. The phone has a real SIM, **mobile data off, Wi-Fi off** (not airplane mode).
 2. Field tools → **A8** → leave the destination blank (gateway) → Repeats 10 → **Send signed packets**. Do this at 3 times of day, with 2 carriers if possible (Jio, Airtel, Vi).

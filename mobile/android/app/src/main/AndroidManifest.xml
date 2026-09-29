@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- SMS tier: the phone sends the signed alert itself when there is no internet -->
     <uses-permission android:name="android.permission.SEND_SMS"/>
+    <!-- SMS gateway mode: receive tourists' signed SOS SMS and forward them over this phone's internet -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS"/>
     <uses-feature android:name="android.hardware.telephony" android:required="false"/>
     <!-- Continuous monitoring with the screen off -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -27,6 +29,9 @@
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
         <meta-data android:name="flutterEmbedding" android:value="2"/>
+        <receiver android:name=".SmsGatewayReceiver" android:exported="true" android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter android:priority="999"><action android:name="android.provider.Telephony.SMS_RECEIVED"/></intent-filter>
+        </receiver>
         <service
             android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
             android:foregroundServiceType="microphone|location|connectedDevice"

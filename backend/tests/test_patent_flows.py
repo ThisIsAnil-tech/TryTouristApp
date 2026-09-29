@@ -280,3 +280,20 @@ async def test_deferred_ledger_mode_still_opens_the_emergency(env, monkeypatch):
         await asyncio.sleep(0.05)
     else:
         raise AssertionError('deferred ledger block was never written')
+
+
+async def test_phone_sms_gateway_forwards_signed_packet_once(env):
+    http, make_user = env
+    tourist, th = await make_user('tourist')
+    _, gh = await make_user('tourist')  # the gateway phone's own account
+    device, mesh_key = await register_device(http, th)
+    sms = packet(tourist, device, mesh_key, trigger='manual', conf='0.000')
+    r = await http.post(f'{API}/webhooks/sms-gateway', headers=gh, json={'packet': sms, 'from_number': '+919800000000', 'received_at_ms': 1})
+    assert r.status_code == 200 and r.json()['status'] == 'delivered', r.text
+    event = await state.db.sos_events.find_one({'event_id_public': r.json()['event_id_public']})
+    assert event['delivered_via'] == 'sms' and event['user_id'] == tourist
+    again = await http.post(f'{API}/webhooks/sms-gateway', headers=gh, json={'packet': sms})
+    assert again.json()['status'] == 'duplicate'
+    forged = sms[:-4] + 'AAAA'
+    assert (await http.post(f'{API}/webhooks/sms-gateway', headers=gh, json={'packet': forged})).status_code == 422
+    assert (await http.post(f'{API}/webhooks/sms-gateway', json={'packet': sms})).status_code == 401

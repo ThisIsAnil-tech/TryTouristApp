@@ -1,0 +1,31 @@
+client_event_id,delivery_report_ms,e2e_ms,forced_tier,gateway_upload_ms,kind,mesh_hops,node_residence_ms,parts,phone,phone_result_tier,radio_sent_ms,routing_mode,server_received,server_via,total_transmissions
+9e3a6af750f4ff4451921e8c15e3a3c4,,,,,sms_timing,,,2,M2101K6P,,35,,False,,
+639c4f3143ec71d1df4bb5e1f33e3778,,,,,sms_timing,,,2,M2101K6P,,24,,False,,
+78eb851ca27678e2d9de1711e09abb27,,,,,sms_timing,,,2,M2101K6P,,20,,False,,
+ef4df63ea769ad5ecd2ea80d52fdcda8,,,,,sms_timing,,,2,M2101K6P,,20,,False,,
+a1bc70a5232780e5e53baaf7ebd539c3,,,,,sms_timing,,,2,M2101K6P,,25,,False,,
+f1d9f243509dd31cd8bc441da4f53d22,,,,2093,mesh_trace,,[],,CPH2213,,,astar,True,internet,1
+8a2b47461792010fb496d22d23f9aa61,,,,1926,mesh_trace,,[],,CPH2213,,,astar,True,internet,1
+5daf4e0a530dc2d110d2f784d1c4292b,,,,2891,mesh_trace,,[],,CPH2213,,,astar,True,internet,1
+2e67eeabcf1a0e071a895ade77eff621,,,,,sms_timing,,,2,CPH2213,,741,,False,,
+7789dc786b2ec4f5faab63d15c0b32c8,,-1054,auto (internet -> sms -> mesh),,sos_tier_timing,,,,M2101K6P,mesh,,,True,internet,
+b675de60f07a1baaf2378219de93facd,,,,1968,mesh_trace,,[],,M2101K6P,,,astar,True,internet,1
+e9a09b83a767c13bea85386ced48a52e,,,,1933,mesh_trace,,[],,RMP2204,,,astar,True,internet,1
+4a187a4f7f51694e7d72171a620a7ef7,,,,,sms_timing,,,2,M2101K6P,,13,,False,,
+1e41463b4019a6b574337a26f46544b5,,,,,sms_timing,,,2,M2101K6P,,10,,False,,
+c69de8804df05301085cdfeec493a8f5,,,,,sms_timing,,,2,M2101K6P,,11,,False,,
+75c29239231e6c067f93ed076bac7c1f,,,,,sms_timing,,,2,M2101K6P,,9,,False,,
+ab96fc9e68d6f377efcf40465dc1b947,,,,,sms_timing,,,2,M2101K6P,,15,,False,,
+7789dc786b2ec4f5faab63d15c0b32c8,,,,3093,mesh_trace,,[],,RMP2204,,,astar,True,internet,1
+b675de60f07a1baaf2378219de93facd,,1551,auto (internet -> sms -> mesh),,sos_tier_timing,,,,RMP2204,mesh,,,True,internet,
+475cc08f608c64b049b638a9fe5de9e1,,,,,sms_timing,,,2,CPH2213,,821,,False,,
+5fc046d4ef5292fa4a85fbf67772e814,,,,,sms_timing,,,2,CPH2213,,915,,False,,
+4fe78e6d6365997f85c4a29338ade3ed,,,,,sms_timing,,,2,CPH2213,,911,,False,,
+da7597149014e064651b88c2367898d9,,,,,sms_timing,,,2,CPH2213,,854,,False,,
+037c0bb0df66d4070519e95932583add,,,,,sms_timing,,,2,CPH2213,,754,,False,,
+f4b890586292ed870d88e54fc9d26ff7,,,,,sms_timing,,,2,CPH2213,,996,,False,,
+b3b17a9e2491e6693bf355ff11e2a2fc,,,,,sms_timing,,,2,M2101K6P,,31604,,False,,
+c60caecb7be3f2bf72533c532aa5c78c,,,,,sms_timing,,,2,M2101K6P,,1694,,False,,
+70e828870edd26d9562980fc53dd0756,,,,,sms_timing,,,2,M2101K6P,,1519,,False,,
+96b2936705a3ab2294945a932cd2f437,,,,,sms_timing,,,2,M2101K6P,,967,,False,,
+05cd69030d1ffd419794af1d80aba241,,,,,sms_timing,,,2,M2101K6P,,872,,False,,

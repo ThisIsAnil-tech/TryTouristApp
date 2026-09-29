@@ -5,6 +5,13 @@ import 'package:flutter/services.dart';
 class TelephonyChannel {
   static const _channel = MethodChannel('edgeguard/telephony');
 
+  /// Called by the Android side when the SMS gateway receiver queued a packet.
+  static void onSmsGatewayInbox(void Function() handler) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'smsGatewayInbox') handler();
+    });
+  }
+
   /// True when a SIM is ready and registered on a mobile network.
   static Future<bool> hasCellularService() async {
     try {

@@ -34,7 +34,7 @@ Which address to use:
   winget install Cloudflare.cloudflared
   cloudflared tunnel --url http://localhost:8000      # prints https://<random>.trycloudflare.com
   ```
-  Enter `https://<random>.trycloudflare.com`; the app adds `/api/v1` itself. A quick tunnel gets a new URL each time it restarts: update the Server field on each phone, and the Twilio webhook. For multi-day field work, use a named Cloudflare tunnel (free account) or deploy the backend so the URL stays fixed.
+  Enter `https://<random>.trycloudflare.com`; the app adds `/api/v1` itself. A quick tunnel gets a new URL each time it restarts: update the Server field on each phone. For multi-day field work, use a named Cloudflare tunnel (free account) or deploy the backend so the URL stays fixed.
 
 To bake a default address into a new build instead:
 
@@ -50,11 +50,18 @@ flutter build apk --release --dart-define=API_BASE_URL=https://<url>/api/v1
 1. Start the stack: `docker compose up -d`. The admin dashboard is at http://localhost:5173.
 2. `.env` settings to check:
    - `ADMIN_EMAILS=<your email>` gives you the admin dashboard.
-   - `TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_FROM_NUMBER`: needed for the SMS tier. `TWILIO_FROM_NUMBER` is the **SMS gateway number** each phone receives when it registers.
+   - `SMS_GATEWAY_NUMBER=+91XXXXXXXXXX`: the SIM number of the phone you make the **SMS gateway** (step 3). Every phone receives this number when it registers, and texts its SOS there when it has no internet.
+   - `TWILIO_*`: optional, and not needed for the SMS tier any more (a Twilio trial can't receive the webhook, and has no Indian numbers).
    - `ALERT_WEBHOOK_URL`: optional (where the internet tier notifies).
    - `SOS_LEDGER_MODE=inline`: switch to `deferred` only for the Exp 5/12 latency re-run.
    - Restart after changes: `docker compose up -d backend`.
-3. **Twilio webhook** (SMS tier): in the Twilio console → Phone Numbers → your number → Messaging → "A message comes in" → `https://<public-url>/api/v1/webhooks/twilio/inbound` (HTTP POST). Twilio can't reach a LAN address, so this needs Option B.
+3. **SMS gateway phone** (SMS tier, free, replaces Twilio):
+   1. Pick one phone with a SIM **and** internet, e.g. P3, or a 6th spare phone that stays online.
+   2. Put its number in `.env` as `SMS_GATEWAY_NUMBER`, then run `docker compose up -d backend`.
+   3. On that phone: Field tools → **SMS gateway** → switch **This phone is the SMS gateway** on, and allow SMS. Keep monitoring running on it (or the app open) so it can forward.
+   4. On every tourist phone: start monitoring once while online, so it learns the new number.
+
+   The gateway phone can't also be the phone that sends the SMS in a test: use another phone as the sender.
 4. **Create 5 tourist accounts.** The app has no sign-up screen, and sign-up is limited to 3 per minute, so wait a minute after every third account:
    ```powershell
    $u = "https://<public-url>/api/v1"     # or http://localhost:8000/api/v1
@@ -115,7 +122,7 @@ Tick these off before the experiments. Cancel every emergency you create: on the
 | 5 | Adaptive threshold | Home shows zone risk + threshold; compare a quiet city with a high-news one | Threshold = 0.75 − 0.40 × risk/100 |
 | 6 | GPS abnormal stoppage | Walk ≥ 150 m, then stand still (8–20 min depending on risk) | "GPS anomaly" in the log + countdown |
 | 7 | Internet tier | Field tools → A9/A10 → tier *internet* → Send test SOS | Result "Sent over internet (SOS-…)" |
-| 8 | SMS tier (P3) | Mobile data **off**, SIM on → tier *sms* | Result "Sent by SMS (server, …)"; the event appears via the Twilio webhook |
+| 8 | SMS tier (P3) | Mobile data **off**, SIM on → tier *sms* | Result "Sent by SMS (server, …)"; the event appears with delivered_via = sms (forwarded by the gateway phone) |
 | 9 | Mesh tier | P4 in airplane mode with Bluetooth on, P3 online nearby, both monitoring → tier *mesh* | P3 logs "Relayed a mesh SOS to the server"; the event shows delivered_via = mesh |
 | 10 | Retry store | Airplane mode, no neighbours → Send test SOS (queued) → turn networks back on | Event appears within about 60 s |
 | 11 | Identity access for responders | Dashboard: responder requests access to an active event | Access granted only while the emergency is active; revoked on resolve |
@@ -181,7 +188,7 @@ docker exec trytouristapp-backend-1 python scripts/join_field_log.py --from-db -
 | "Too many requests" at login | 5 logins per minute per network address: wait 1 minute, log phones in one at a time |
 | "Start monitoring once while online to provision this device" | Device not registered yet: go online, start monitoring once |
 | SMS tier never used / "server not reached" | `TWILIO_FROM_NUMBER` empty (no gateway number was sent to the phone; set it and restart monitoring online), SMS permission denied, no SIM service, or the international SMS to Twilio blocked (see human_intervention.md A8) |
-| SMS arrives but no event | Twilio webhook URL wrong, or a segment was dropped (the EG1 packet is 2 SMS segments) |
+| SMS arrives but no event | Gateway phone: switch off, app not running, no internet, or "Receive SMS" permission denied (MIUI/ColorOS: also allow SMS in the app's *Other permissions*). Otherwise a segment was dropped (the EG1 packet is 2 SMS segments) |
 | Mesh shows 0 peers | Nearby devices / Bluetooth permission missing, location services off, battery saver on, or the phones are too far apart; start mesh on both and wait 30–60 s |
 | Mesh packet stays "held" | No neighbour has a route to a gateway: check the gateway really has data and is running monitoring/mesh |
 | Monitoring stops when the screen is off | Battery not Unrestricted / Autostart off (manufacturer skins) |

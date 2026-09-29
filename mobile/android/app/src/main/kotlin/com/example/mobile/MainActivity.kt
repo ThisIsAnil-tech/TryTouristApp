@@ -18,9 +18,15 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.UUID
 
 class MainActivity : FlutterActivity() {
+    companion object {
+        /** Lets SmsGatewayReceiver wake the Dart side when a packet arrives while the app runs. */
+        var channel: MethodChannel? = null
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "edgeguard/telephony").setMethodCallHandler { call, result ->
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "edgeguard/telephony")
+        channel!!.setMethodCallHandler { call, result ->
             when (call.method) {
                 "hasCellularService" -> result.success(hasCellularService())
                 "sendSms" -> sendSms(call.argument<String>("to")!!, call.argument<String>("body")!!) { ok -> result.success(ok) }

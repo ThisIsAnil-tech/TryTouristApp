@@ -47,8 +47,10 @@ class BatterySession {
 
   Future<void> _sample() async {
     final state = await _battery.batteryState;
-    if (state == BatteryState.charging || state == BatteryState.full) charged = true;
-    samples.add({'t_s': DateTime.now().toUtc().difference(startedAt!).inSeconds, 'pct': await _battery.batteryLevel, 'state': state.name});
+    final tS = DateTime.now().toUtc().difference(startedAt!).inSeconds;
+    // Charging in the first 3 min is the tester unplugging right after Start; the server trims it.
+    if ((state == BatteryState.charging || state == BatteryState.full) && tS > 180) charged = true;
+    samples.add({'t_s': tS, 'pct': await _battery.batteryLevel, 'state': state.name});
     onChanged?.call();
   }
 

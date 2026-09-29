@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 import '../../core/network/api_client.dart';
 import '../communication/communication_controller.dart';
 import '../communication/emergency_packet.dart';
+import '../communication/sms_gateway.dart';
 import '../devices/device_service.dart';
 import '../edge_ai/audio_monitor.dart';
 import '../edge_ai/tflite_service.dart';
@@ -80,6 +81,7 @@ class MonitoringController {
     comms.onLog = _log;
     comms.mesh.onChanged = _notify;
     comms.mesh.onTrace = (r) => FieldLog.add(7, 'mesh_trace', r);
+    await SmsGateway.instance.attach(api);
     comms.mesh.onForward = (r) => FieldLog.add(7, 'mesh_forward', r);
     audio.onPrediction = (p) {
       lastLabel = p.topLabel;

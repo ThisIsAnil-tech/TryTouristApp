@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/permissions/permission_service.dart';
+import '../communication/sms_gateway.dart';
 import '../communication/telephony_channel.dart';
 import '../monitoring/monitoring_controller.dart';
 import 'battery_session.dart';
@@ -24,6 +25,9 @@ class FieldToolsPage extends StatefulWidget {
 class _FieldToolsPageState extends State<FieldToolsPage> {
   final c = MonitoringController.instance;
   final battery = BatterySession.instance;
+  final gateway = SmsGateway.instance;
+  bool _gatewayOn = false;
+  String _gatewayNumber = '-';
   String _busy = '';
   String _benchModel = 'bundled';
   int _threads = 4;
@@ -40,6 +44,9 @@ class _FieldToolsPageState extends State<FieldToolsPage> {
     super.initState();
     battery.onChanged = _refresh;
     c.comms.mesh.onChanged = _refresh;
+    gateway.onChanged = _refresh;
+    gateway.enabled.then((v) => mounted ? setState(() => _gatewayOn = v) : null);
+    c.comms.smsGatewayNumber().then((n) => mounted ? setState(() => _gatewayNumber = n ?? 'not set (start monitoring once online)') : null);
     _tick = Timer.periodic(const Duration(seconds: 5), (_) => _refresh());
     _refresh();
   }
@@ -189,6 +196,25 @@ class _FieldToolsPageState extends State<FieldToolsPage> {
                     })
                 : null,
             child: const Text('Send test SOS'),
+          ),
+        ]),
+        _section('SMS gateway (this phone receives SOS SMS)', [
+          const Text('Turn on for ONE phone that has a SIM and internet. Put its number in SMS_GATEWAY_NUMBER in the backend .env, '
+              'restart the backend, then start monitoring once online on every tourist phone so they learn the number.'),
+          Text('SMS gateway number on this phone: $_gatewayNumber', style: const TextStyle(fontWeight: FontWeight.w600)),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('This phone is the SMS gateway'),
+            subtitle: Text(_gatewayOn ? 'Status: ${gateway.status}' : 'Off'),
+            value: _gatewayOn,
+            onChanged: (on) async {
+              if (on && !await Permission.sms.request().isGranted) {
+                setState(() => _last = 'SMS permission denied: allow "Receive SMS" for Edge Guard in app settings');
+                return;
+              }
+              await gateway.setEnabled(on);
+              setState(() => _gatewayOn = on);
+            },
           ),
         ]),
         _section('A8 · SMS timing', [

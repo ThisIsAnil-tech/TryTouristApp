@@ -9,7 +9,7 @@ router = APIRouter(prefix='/devices', tags=['Devices'])
 async def register(payload: DeviceRegisterRequest, user=Depends(get_current_user), db=Depends(get_db)):
     device = await DeviceService(db).register(user['public_id'], payload.model_dump())
     # The phone keeps these for offline SMS/mesh emergencies: its signing key and the SMS gateway number.
-    return {**device, 'sms_gateway_number': settings.twilio_from_number or None}
+    return {**device, 'sms_gateway_number': settings.sms_gateway_number or settings.twilio_from_number or None}
 
 @router.get('')
 async def list_devices(user=Depends(get_current_user), db=Depends(get_db)):

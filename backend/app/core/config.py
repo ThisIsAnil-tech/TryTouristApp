@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     twilio_auth_token: str = ''
     twilio_from_number: str = ''
     twilio_validate_signature: bool = False
+    # Number tourist phones text their signed SOS packet to when offline. An Android phone running Edge Guard
+    # in SMS-gateway mode (free, domestic SMS) or a Twilio number; falls back to TWILIO_FROM_NUMBER.
+    sms_gateway_number: str = ''
     alert_webhook_url: str = ''
     mesh_gateway_shared_secret: str
     # Blockchain identity layer. Base64 32-byte keys; development derives them from JWT_SECRET_KEY when unset.

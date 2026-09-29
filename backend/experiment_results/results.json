@@ -1,41 +1,41 @@
 {
-  "generated_at": "2026-09-28T12:17:54.819152+00:00",
+  "generated_at": "2026-09-28T19:10:45.126553+00:00",
   "dataset_version": "eg-exp-20260928",
-  "model_version": "distress-mnv2-2026-09-28",
+  "model_version": "distress-mnv2-2026-09-28-grouped",
   "mongodb_database": "tourist_safety",
   "experiments": [
     {
       "experiment_no": 1,
       "name": "Distress sound detection",
-      "run_id": "exp01-baef78698e86482faba2469e226cea7b",
+      "run_id": "exp01-0da41aeb28714b7f9c524c2664a87123",
       "status": "completed",
       "summary_metrics": {
-        "accuracy": 0.879013,
-        "precision": 0.879013,
-        "recall": 0.879013,
-        "f1": 0.879013,
-        "macro_precision": 0.606009,
-        "macro_recall": 0.842205,
-        "macro_f1": 0.618499
+        "accuracy": 0.867521,
+        "precision": 0.867521,
+        "recall": 0.867521,
+        "f1": 0.867521,
+        "macro_precision": 0.751171,
+        "macro_recall": 0.802887,
+        "macro_f1": 0.746221
       },
       "baseline_metrics": {
-        "accuracy": 0.1816,
-        "precision": 0.1816,
-        "recall": 0.1816,
-        "f1": 0.1816,
-        "macro_precision": 0.060533,
+        "accuracy": 0.187322,
+        "precision": 0.187322,
+        "recall": 0.187322,
+        "f1": 0.187322,
+        "macro_precision": 0.062441,
         "macro_recall": 0.333333,
-        "macro_f1": 0.10246
+        "macro_f1": 0.105179
       },
       "notes": null,
       "data_source": "measured",
-      "method": "Held-out test windows (per-file split, seed 7) classified by the shipped TFLite model; baseline_y_pred = previously bundled model on librosa 22.05 kHz log-mel of the same window.",
-      "record_count": 4174
+      "method": "Held-out test windows (split grouped by source recording, seed 7) classified by the shipped TFLite model; baseline_y_pred = previously bundled model on librosa 22.05 kHz log-mel of the same window.",
+      "record_count": 4212
     },
     {
       "experiment_no": 2,
       "name": "GPS anomaly detection",
-      "run_id": "exp02-5e0dc9cef49648c4a1d0dbc783e0f530",
+      "run_id": "exp02-2dcaf996751e44af92ead798f3ca47f9",
       "status": "completed",
       "summary_metrics": {
         "accuracy": 0.776667,
@@ -51,26 +51,26 @@
         "false_alarm_rate": 0.279167
       },
       "baseline_metrics": {
-        "accuracy": 0.8,
-        "precision": 0.8,
-        "recall": 0.8,
-        "f1": 0.8,
-        "macro_precision": 0.4,
-        "macro_recall": 0.5,
-        "macro_f1": 0.444444,
-        "positive_precision": 0,
-        "positive_recall": 0.0,
-        "positive_f1": 0
+        "accuracy": 0.685,
+        "precision": 0.685,
+        "recall": 0.685,
+        "f1": 0.685,
+        "macro_precision": 0.694175,
+        "macro_recall": 0.803125,
+        "macro_f1": 0.657152,
+        "positive_precision": 0.38835,
+        "positive_recall": 1.0,
+        "positive_f1": 0.559441
       },
       "notes": null,
       "data_source": "simulation",
-      "method": "Real GpsBehaviorAnalyzer (mobile) on 600 simulated 2-hour tracks: 1.4 m/s walking, 5 m GPS noise, fixes every 5 s through a 5 m distance filter, 30 s timer checks; risk uniformly 0-100. Ground truth = unplanned stop >= 25 min. Baseline = backend fixed rule (consecutive fixes <20 m, >= 5 min apart).",
+      "method": "Real GpsBehaviorAnalyzer (mobile) on 600 simulated 2-hour tracks: 1.4 m/s walking, 5 m GPS noise, fixes every 5 s through a 5 m distance filter, 30 s timer checks; risk uniformly 0-100. Ground truth = unplanned stop >= 25 min. Baseline (fixed_threshold_anomaly) = fixed 20 min stop timer with the same 30 m anchor and 30 s checks, no travel requirement and no risk adaptation; no_risk_adaptation_anomaly = device analyzer with risk ignored.",
       "record_count": 600
     },
     {
       "experiment_no": 3,
       "name": "Environmental risk score",
-      "run_id": "exp03-9bc8ddf72eb04c78b0daf7dd1557edb2",
+      "run_id": "exp03-93573153614a491cbb6da437d475b9b0",
       "status": "not_ready",
       "summary_metrics": {},
       "baseline_metrics": {},
@@ -82,31 +82,31 @@
     {
       "experiment_no": 4,
       "name": "Emergency decision engine",
-      "run_id": "exp04-e98d62c8610549ac94d6905bf13db568",
+      "run_id": "exp04-a2ec1caefbcc4e0cacc5952162c3bb33",
       "status": "completed",
       "summary_metrics": {
-        "accuracy": 0.879032,
-        "precision": 0.879032,
-        "recall": 0.879032,
-        "f1": 0.879032,
-        "macro_precision": 0.822071,
-        "macro_recall": 0.823788,
-        "macro_f1": 0.822924,
-        "positive_precision": 0.720588,
-        "positive_recall": 0.725926,
-        "positive_f1": 0.723247
+        "accuracy": 0.869892,
+        "precision": 0.869892,
+        "recall": 0.869892,
+        "f1": 0.869892,
+        "macro_precision": 0.834771,
+        "macro_recall": 0.756472,
+        "macro_f1": 0.785184,
+        "positive_precision": 0.783972,
+        "positive_recall": 0.555556,
+        "positive_f1": 0.650289
       },
       "baseline_metrics": {
-        "accuracy": 0.851613,
-        "precision": 0.851613,
-        "recall": 0.851613,
-        "f1": 0.851613,
-        "macro_precision": 0.789186,
-        "macro_recall": 0.875754,
-        "macro_f1": 0.813595,
-        "positive_precision": 0.604878,
-        "positive_recall": 0.918519,
-        "positive_f1": 0.729412
+        "accuracy": 0.887097,
+        "precision": 0.887097,
+        "recall": 0.887097,
+        "f1": 0.887097,
+        "macro_precision": 0.836213,
+        "macro_recall": 0.828942,
+        "macro_f1": 0.832487,
+        "positive_precision": 0.748092,
+        "positive_recall": 0.725926,
+        "positive_f1": 0.736842
       },
       "notes": null,
       "data_source": "measured",
@@ -116,13 +116,13 @@
     {
       "experiment_no": 5,
       "name": "Internet alerts",
-      "run_id": "exp05-adb6fb0a9b424bdf9135e376fea047c3",
+      "run_id": "exp05-7e9d6810828d4a9eb3f2f0ae313199b6",
       "status": "completed",
       "summary_metrics": {
         "delivery_success_rate": 1.0,
         "sample_count": 30,
-        "mean_delay_ms": 1056.584,
-        "p95_delay_ms": 1184.665
+        "mean_delay_ms": 1206.685,
+        "p95_delay_ms": 1434.145
       },
       "baseline_metrics": {},
       "notes": null,
@@ -133,13 +133,13 @@
     {
       "experiment_no": 6,
       "name": "SMS alert",
-      "run_id": "exp06-f92be254d87f4e8fbe38e1123d265645",
+      "run_id": "exp06-9f9d0fc8f02044729874d9e33f1d6323",
       "status": "completed",
       "summary_metrics": {
         "delivery_success_rate": 1.0,
         "sample_count": 40,
-        "mean_delay_ms": 1032.811,
-        "p95_delay_ms": 1540.437
+        "mean_delay_ms": 1106.806,
+        "p95_delay_ms": 1353.448
       },
       "baseline_metrics": {},
       "notes": null,
@@ -150,7 +150,7 @@
     {
       "experiment_no": 7,
       "name": "Mesh communication",
-      "run_id": "exp07-b9fb5ad3b6ae43288ddd330506d35353",
+      "run_id": "exp07-cd5a4e8b2e284b2fa163108c6ed3c397",
       "status": "completed",
       "summary_metrics": {
         "delivery_success_rate": 0.414,
@@ -171,12 +171,12 @@
     {
       "experiment_no": 8,
       "name": "Secure authentication",
-      "run_id": "exp08-033c33cd71764efd9dd4e25bc238575a",
+      "run_id": "exp08-1c061755021745d6869726e4cd321b79",
       "status": "completed",
       "summary_metrics": {
-        "mean_response_time_ms": 121.999,
-        "p95_response_time_ms": 304.786,
-        "mean_throughput_rps": 83.691
+        "mean_response_time_ms": 127.064,
+        "p95_response_time_ms": 205.803,
+        "mean_throughput_rps": 71.849
       },
       "baseline_metrics": {},
       "notes": null,
@@ -187,7 +187,7 @@
     {
       "experiment_no": 9,
       "name": "Mobile app performance",
-      "run_id": "exp09-b3af353598cd4142863a37ddbd96c655",
+      "run_id": "exp09-b46f5493ef2444779933762bebcf4665",
       "status": "not_ready",
       "summary_metrics": {},
       "baseline_metrics": {},
@@ -199,15 +199,15 @@
     {
       "experiment_no": 10,
       "name": "Edge AI",
-      "run_id": "exp10-0f3ea27b30824005a28ef885100cdf2e",
+      "run_id": "exp10-61fa3019e05045a39adfc91180f4c8e2",
       "status": "completed",
       "summary_metrics": {
-        "mean_inference_ms": 3.335917,
-        "p95_inference_ms": 4.05445,
-        "mean_cpu_pct": 125.815,
+        "mean_inference_ms": 2.641968,
+        "p95_inference_ms": 3.06725,
+        "mean_cpu_pct": 123.744,
         "p95_cpu_pct": 208.3,
-        "mean_ram_mb": 1013.65335,
-        "p95_ram_mb": 1013.9
+        "mean_ram_mb": 1020.21775,
+        "p95_ram_mb": 1020.29
       },
       "baseline_metrics": {},
       "notes": null,
@@ -218,32 +218,23 @@
     {
       "experiment_no": 11,
       "name": "Battery analysis",
-      "run_id": "exp11-a739899919a144e3a1d382156f567a20",
-      "status": "completed",
-      "summary_metrics": {
-        "mean_duration_hours": 0.024956,
-        "p95_duration_hours": 0.059725,
-        "mean_battery_start_pct": 92.333333,
-        "p95_battery_start_pct": 97.0,
-        "mean_battery_end_pct": 93.0,
-        "p95_battery_end_pct": 97.0,
-        "mean_battery_drain_pct_per_hour": -10.208639,
-        "p95_battery_drain_pct_per_hour": 0.0
-      },
+      "run_id": "exp11-e2799cf0df1f41a7b4090f35aaadb4e1",
+      "status": "not_ready",
+      "summary_metrics": {},
       "baseline_metrics": {},
-      "notes": null,
+      "notes": "Required performance/field-test telemetry is missing.",
       "data_source": "phone telemetry",
       "method": "Uses only records uploaded by real phones/users (all dataset versions). No data generated.",
-      "record_count": 3
+      "record_count": 11
     },
     {
       "experiment_no": 12,
       "name": "End-to-end emergency response",
-      "run_id": "exp12-d5f8133b9bd04cfdbd949e82bf88bd62",
+      "run_id": "exp12-213b5e48016946c2ace2432e61ed7798",
       "status": "completed",
       "summary_metrics": {
-        "mean_total_response_ms": 4913.571,
-        "p95_total_response_ms": 6945.506
+        "mean_total_response_ms": 5491.64,
+        "p95_total_response_ms": 8898.863
       },
       "baseline_metrics": {},
       "notes": null,
@@ -254,7 +245,7 @@
     {
       "experiment_no": 13,
       "name": "Field test",
-      "run_id": "exp13-f4855a17a48e4151929dbae0c5ff5091",
+      "run_id": "exp13-99dc4c1476f34bf8904b799ebb542df9",
       "status": "not_ready",
       "summary_metrics": {},
       "baseline_metrics": {},
@@ -266,13 +257,13 @@
     {
       "experiment_no": 14,
       "name": "Scalability",
-      "run_id": "exp14-3880b306321046499b916bccc59ece9f",
+      "run_id": "exp14-56aee8330881426d9462eb07596a244a",
       "status": "completed",
       "summary_metrics": {
-        "mean_latency_ms": 360.1318,
-        "p95_latency_ms": 809.2024,
-        "mean_throughput_rps": 41.586,
-        "p95_throughput_rps": 55.882
+        "mean_latency_ms": 612.7312,
+        "p95_latency_ms": 1002.9976,
+        "mean_throughput_rps": 25.273,
+        "p95_throughput_rps": 45.7762
       },
       "baseline_metrics": {},
       "notes": null,
@@ -283,7 +274,7 @@
     {
       "experiment_no": 15,
       "name": "Overall system",
-      "run_id": "exp15-38e9c40b858f4e80be202117cb9c8440",
+      "run_id": "exp15-b9b911758af84141abedce9238108b35",
       "status": "completed",
       "summary_metrics": {
         "completed_experiment_count": 11,
