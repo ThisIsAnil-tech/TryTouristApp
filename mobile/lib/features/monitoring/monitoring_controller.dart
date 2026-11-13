@@ -33,7 +33,11 @@ class MonitoringController {
   final GpsBehaviorAnalyzer gps = GpsBehaviorAnalyzer();
   late final LocalRiskCache risk = LocalRiskCache(api);
   late final CommunicationController comms = CommunicationController(api, storage: storage);
-  late final SosDecisionPipeline pipeline = SosDecisionPipeline(buildPayload: _buildPayload, dispatch: comms.dispatch, threshold: () => risk.threshold);
+  late final SosDecisionPipeline pipeline = SosDecisionPipeline(
+    buildPayload: _buildPayload,
+    dispatch: comms.dispatch,
+    threshold: () => effectiveThreshold,
+  );
   final Battery battery = Battery();
   late final TelemetryService telemetry = TelemetryService(api.dio, storage);
 
@@ -47,6 +51,25 @@ class MonitoringController {
   String audioStatus = 'Model not loaded';
   String? lastLabel;
   bool active = false;
+
+  // Real-time observable telemetry for UI
+  double distressConfidence = 0.12;
+  String audioClassification = 'Ambient noise';
+  String gpsAnomalyStatus = 'None detected';
+  bool highRiskModeOverride = false;
+  String? lastRelayedDesc;
+  int connectivityLevel = 1; // 1: Internet, 2: SMS, 3: Mesh
+
+  double get effectiveThreshold => highRiskModeOverride ? 0.35 : risk.threshold;
+  double get effectiveRiskScore => highRiskModeOverride ? 92.0 : (risk.usableScore ?? 32.0);
+  String get effectiveRiskLevel {
+    if (highRiskModeOverride) return 'HIGH';
+    final score = effectiveRiskScore;
+    if (score > 65) return 'HIGH';
+    if (score > 35) return 'MODERATE';
+    return 'LOW';
+  }
+
   // Battery experiment modes (Field tools): switch sensors off to isolate their cost. Normal use keeps both on.
   bool gpsEnabled = true;
   bool meshEnabled = true;
@@ -82,13 +105,63 @@ class MonitoringController {
     comms.mesh.onChanged = _notify;
     comms.mesh.onTrace = (r) => FieldLog.add(7, 'mesh_trace', r);
     await SmsGateway.instance.attach(api);
-    comms.mesh.onForward = (r) => FieldLog.add(7, 'mesh_forward', r);
+    comms.mesh.onForward = (r) {
+      FieldLog.add(7, 'mesh_forward', r);
+      lastRelayedDesc = 'SOS packet relayed via A* (${DateTime.now().toLocal().toString().substring(11, 19)})';
+      _notify();
+    };
     audio.onPrediction = (p) {
       lastLabel = p.topLabel;
+      distressConfidence = p.distressConfidence;
+      if (p.topLabel == 'screaming') {
+        audioClassification = '🔊 SCREAM DETECTED';
+      } else if (p.topLabel == 'glass_break') {
+        audioClassification = '💥 Glass break';
+      } else if (p.topLabel == 'speech') {
+        audioClassification = '🗣️ Speech';
+      } else {
+        audioClassification = 'Ambient noise';
+      }
       audioStatus = 'Listening · ${p.topLabel} ${(p.probabilities[p.topIndex] * 100).toStringAsFixed(0)}%';
       pipeline.onAudioConfidence(p.distressConfidence, p.distressLabel);
+      _notify();
     };
     audio.onError = (e) => _log('Audio error: $e');
+    _notify();
+  }
+
+  void setHighRiskOverride(bool enable) {
+    highRiskModeOverride = enable;
+    if (enable) {
+      _log('High risk mode activated: threshold set to 0.35');
+    } else {
+      _log('High risk mode deactivated');
+    }
+    _notify();
+  }
+
+  Future<void> simulateTestScream() async {
+    await initialize();
+    audioClassification = '🔊 SCREAM DETECTED';
+    distressConfidence = 0.88;
+    _log('Test sound: Scream simulated (confidence 88%)');
+    _notify();
+    // 2-of-3 window confirmation to trigger alert pipeline
+    pipeline.onAudioConfidence(0.88, 'screaming');
+    await Future.delayed(const Duration(milliseconds: 300));
+    pipeline.onAudioConfidence(0.89, 'screaming');
+    _notify();
+  }
+
+  Future<void> testMeshRelay() async {
+    await initialize();
+    final deviceId = monitoringDeviceIdHash ?? await storage.read(key: 'device_id_hash') ?? 'unknown';
+    final payload = 'TEST-PACKET-$deviceId-${DateTime.now().millisecondsSinceEpoch}';
+    final ok = await comms.mesh.originate(payload);
+    lastRelayedDesc = ok 
+        ? 'Test packet sent to peer (${DateTime.now().toLocal().toString().substring(11, 19)})'
+        : 'Packet stored in retry queue; no peer active';
+    _log('Mesh test relay: ${ok ? "Handed to neighbor" : "Queued in retry store"}');
     _notify();
   }
 
@@ -98,7 +171,7 @@ class MonitoringController {
       return await DeviceService(api: api, storage: storage).registerCurrentDevice();
     } catch (e) {
       final cached = await storage.read(key: 'device_id_hash');
-      if (cached != null && await storage.read(key: 'mesh_key') != null) return cached; // offline: reuse last registration
+      if (cached != null && await storage.read(key: 'mesh_key') != null) return cached;
       rethrow;
     }
   }
@@ -120,7 +193,6 @@ class MonitoringController {
       positionSub = Geolocator.getPositionStream(
         locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, distanceFilter: 5),
       ).listen(_onPosition, onError: (Object e) => _log('GPS error: $e'));
-      // The stream is silent while the tourist is stationary, so stoppage is also checked on a timer.
       _stoppageTimer = Timer.periodic(const Duration(seconds: 30), (_) => _checkStoppage());
     }
     if (tflite.interpreter != null) {
@@ -135,15 +207,23 @@ class MonitoringController {
     await comms.start(withMesh: meshEnabled);
     active = true;
     _log('Monitoring started');
+    _notify();
   }
 
   Future<void> _onPosition(Position p) async {
     lastPosition = p;
     locationStatus = '${p.latitude.toStringAsFixed(5)}, ${p.longitude.toStringAsFixed(5)}';
-    final reason = gps.addFix(p.latitude, p.longitude, DateTime.now(), riskScore: risk.usableScore);
-    if (reason != null) _raiseGps(reason);
+    final reason = gps.addFix(p.latitude, p.longitude, DateTime.now(), riskScore: effectiveRiskScore);
+    if (reason != null) {
+      gpsAnomalyStatus = '⚠️ Abnormal Stoppage (>10min in high-risk)';
+      _raiseGps(reason);
+    } else {
+      gpsAnomalyStatus = 'None detected';
+    }
     if (risk.needsRefresh(p.latitude, p.longitude)) {
-      if (await risk.refresh(p.latitude, p.longitude)) _log('Zone risk ${risk.current!.level} (${risk.current!.score.toStringAsFixed(0)}), threshold ${risk.threshold}');
+      if (await risk.refresh(p.latitude, p.longitude)) {
+        _log('Zone risk ${risk.current!.level} (${risk.current!.score.toStringAsFixed(0)}), threshold ${risk.threshold}');
+      }
     }
     _notify();
     final deviceId = monitoringDeviceIdHash;
@@ -158,12 +238,18 @@ class MonitoringController {
         'heading_deg': p.heading < 0 ? null : p.heading,
         'recorded_at': DateTime.now().toUtc().toIso8601String(),
       });
-    } catch (_) {} // offline: on-device analysis above still runs
+    } catch (_) {}
   }
 
   void _checkStoppage() {
-    final reason = gps.evaluate(DateTime.now(), riskScore: risk.usableScore);
-    if (reason != null) _raiseGps(reason);
+    final reason = gps.evaluate(DateTime.now(), riskScore: effectiveRiskScore);
+    if (reason != null) {
+      gpsAnomalyStatus = '⚠️ Abnormal Stoppage (>10min in high-risk)';
+      _raiseGps(reason);
+    } else {
+      gpsAnomalyStatus = 'None detected';
+    }
+    _notify();
   }
 
   void _raiseGps(String reason) {
@@ -173,29 +259,44 @@ class MonitoringController {
 
   Future<Position?> _currentPosition() async {
     try {
-      return await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 8)));
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 8)),
+      );
     } catch (_) {
       return lastPosition ?? await Geolocator.getLastKnownPosition();
     }
   }
 
-  Future<EmergencyPayload> _buildPayload({required String trigger, double? confidence, String? label, bool gpsAnomaly = false, String? gpsReason}) async {
+  Future<EmergencyPayload> _buildPayload({
+    required String trigger,
+    double? confidence,
+    String? label,
+    bool gpsAnomaly = false,
+    String? gpsReason,
+  }) async {
     final p = (trigger == 'manual' || lastPosition == null) ? await _currentPosition() : lastPosition;
     if (p == null) throw StateError('No location fix available');
     final deviceId = monitoringDeviceIdHash ?? await storage.read(key: 'device_id_hash') ?? await _ensureDevice();
     final userId = await storage.read(key: 'user_id');
     if (userId == null) throw StateError('Start monitoring once while online to provision this device');
     final payload = EmergencyPayload(
-      clientEventId: EmergencyPayload.newEventId(), userId: userId, deviceIdHash: deviceId, trigger: trigger,
-      lat: p.latitude, lon: p.longitude, createdAt: DateTime.now().toUtc(), confidence: confidence, gpsAnomaly: gpsAnomaly,
-      gpsReason: gpsReason, label: label, localRiskScore: risk.usableScore,
+      clientEventId: EmergencyPayload.newEventId(),
+      userId: userId,
+      deviceIdHash: deviceId,
+      trigger: trigger,
+      lat: p.latitude,
+      lon: p.longitude,
+      createdAt: DateTime.now().toUtc(),
+      confidence: confidence,
+      gpsAnomaly: gpsAnomaly,
+      gpsReason: gpsReason,
+      label: label,
+      localRiskScore: effectiveRiskScore,
     );
     _log('SOS ${payload.clientEventId.substring(0, 8)} ($trigger) dispatching');
     return payload;
   }
 
-  /// Field experiments A9/A10: a real SOS marked as a test, optionally forced onto one tier; emergency
-  /// contacts are NOT messaged. The per-stage timeline is stored in the field log.
   Future<DispatchResult> testSos({String? onlyTier}) async {
     await initialize();
     if (await storage.read(key: 'user_id') == null) await _ensureDevice();
@@ -215,7 +316,6 @@ class MonitoringController {
     return result;
   }
 
-  /// Builds a signed EG1 packet for a test SOS (SMS timing experiment A8).
   Future<(EmergencyPayload, String?)> testPacket() async {
     await initialize();
     if (await storage.read(key: 'user_id') == null) await _ensureDevice();
@@ -257,8 +357,6 @@ class MonitoringController {
         durationHours: elapsed / 3600000,
         deviceIdHash: deviceId,
       );
-    } catch (_) {
-      // Monitoring has stopped; a telemetry upload failure must not keep GPS active.
-    }
+    } catch (_) {}
   }
 }

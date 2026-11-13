@@ -8,19 +8,48 @@ import '../../core/network/api_client.dart';
 import 'adaptive_threshold.dart';
 
 class RiskSnapshot {
-  RiskSnapshot({required this.score, required this.level, required this.lat, required this.lon, required this.fetchedAt, required this.degraded});
+  RiskSnapshot({
+    required this.score,
+    required this.level,
+    required this.lat,
+    required this.lon,
+    required this.fetchedAt,
+    required this.degraded,
+    this.weatherDesc,
+    this.newsDesc,
+  });
+
   final double score;
   final String level;
   final double lat, lon;
   final DateTime fetchedAt;
   final bool degraded;
+  final String? weatherDesc;
+  final String? newsDesc;
 
   double get threshold => AdaptiveThreshold.forRisk(score);
 
-  Map<String, dynamic> toJson() => {'score': score, 'level': level, 'lat': lat, 'lon': lon, 'fetched_at': fetchedAt.toIso8601String(), 'degraded': degraded};
+  Map<String, dynamic> toJson() => {
+    'score': score,
+    'level': level,
+    'lat': lat,
+    'lon': lon,
+    'fetched_at': fetchedAt.toIso8601String(),
+    'degraded': degraded,
+    'weather_desc': weatherDesc,
+    'news_desc': newsDesc,
+  };
+
   static RiskSnapshot fromJson(Map<String, dynamic> j) => RiskSnapshot(
-      score: (j['score'] as num).toDouble(), level: j['level'] as String, lat: (j['lat'] as num).toDouble(), lon: (j['lon'] as num).toDouble(),
-      fetchedAt: DateTime.parse(j['fetched_at'] as String), degraded: j['degraded'] == true);
+    score: (j['score'] as num).toDouble(),
+    level: j['level'] as String,
+    lat: (j['lat'] as num).toDouble(),
+    lon: (j['lon'] as num).toDouble(),
+    fetchedAt: DateTime.parse(j['fetched_at'] as String),
+    degraded: j['degraded'] == true,
+    weatherDesc: j['weather_desc'] as String?,
+    newsDesc: j['news_desc'] as String?,
+  );
 }
 
 /// Local Risk Cache (105): zone risk synced from the backend Risk Score Database
@@ -61,7 +90,31 @@ class LocalRiskCache {
     try {
       final r = await api.dio.get('/risk/current', queryParameters: {'lat': lat, 'lon': lon}, options: Options(receiveTimeout: const Duration(seconds: 10)));
       final d = Map<String, dynamic>.from(r.data as Map);
-      current = RiskSnapshot(score: (d['score'] as num).toDouble(), level: d['level'] as String, lat: lat, lon: lon, fetchedAt: DateTime.now(), degraded: d['degraded'] == true);
+      
+      String? weatherDesc;
+      String? newsDesc;
+      if (d['components'] is Map) {
+        final comp = Map<String, dynamic>.from(d['components'] as Map);
+        final w = comp['weather'];
+        if (w is num) {
+          weatherDesc = w > 30 ? '⛈️ Severe weather risk (score: ${w.toInt()})' : '⛅ Clear skies / low weather risk';
+        }
+        final n = comp['news'];
+        if (n is num) {
+          newsDesc = n > 0 ? '⚠️ Incident/hazard news near zone' : '📰 No active hazard news';
+        }
+      }
+
+      current = RiskSnapshot(
+        score: (d['score'] as num).toDouble(),
+        level: d['level'] as String,
+        lat: lat,
+        lon: lon,
+        fetchedAt: DateTime.now(),
+        degraded: d['degraded'] == true,
+        weatherDesc: weatherDesc ?? '⛅ Low weather risk',
+        newsDesc: newsDesc ?? '✅ No active alerts',
+      );
       await (await SharedPreferences.getInstance()).setString(_key, jsonEncode(current!.toJson()));
       return true;
     } catch (_) {
